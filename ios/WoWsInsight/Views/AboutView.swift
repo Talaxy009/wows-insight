@@ -41,6 +41,7 @@ struct AboutView: View {
         .background(Color.appBackground)
         .navigationTitle(L10n.About.title)
         .navigationBarTitleDisplayMode(.inline)
+        .hidesRootTabBar()
     }
 
     // MARK: - Header

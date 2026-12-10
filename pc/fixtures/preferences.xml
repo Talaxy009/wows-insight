@@ -1,0 +1,1030 @@
+<preferences.xml>
+	<scriptsPreferences>
+		<customization>
+			<currentRealm>	asia	</currentRealm>
+		</customization>
+		<renderer>
+			<maxDockFrameRate>	75	</maxDockFrameRate>
+			<maxFrameRate>	0	</maxFrameRate>
+		</renderer>
+		<ui>
+			<locale>	zh_sg	</locale>
+			<premShownCommon>	false	</premShownCommon>
+			<premShownWOWS>	false	</premShownWOWS>
+			<curRowCountIndex>	0.0000	</curRowCountIndex>
+			<wgncMessagePositionX>
+				<WGNC>	824.0000	</WGNC>
+			</wgncMessagePositionX>
+			<wgncMessagePositionY>
+				<WGNC>	264.9600	</WGNC>
+			</wgncMessagePositionY>
+			<seenAlmanacs>
+				<acc2013760513_2503>	1	</acc2013760513_2503>
+				<acc2013760513_2504>	4	</acc2013760513_2504>
+				<acc2013760513_2505>	3	</acc2013760513_2505>
+				<acc2013760513_2506>	1	</acc2013760513_2506>
+				<acc2013760513_2507>	1	</acc2013760513_2507>
+				<acc2013760513_2508>	1	</acc2013760513_2508>
+				<acc2013760513_2509>	3	</acc2013760513_2509>
+				<acc2013760513_2510>	1	</acc2013760513_2510>
+				<acc2013760513_2511>	1	</acc2013760513_2511>
+				<acc2013760513_2601>	4	</acc2013760513_2601>
+				<acc2013760513_2602>	6	</acc2013760513_2602>
+				<acc2013760513_2603>	3	</acc2013760513_2603>
+				<acc2013760513_2604>	1	</acc2013760513_2604>
+				<acc2013760513_2605>	9	</acc2013760513_2605>
+				<acc2013760513_2606>	1	</acc2013760513_2606>
+				<acc2013760513_2607>	9	</acc2013760513_2607>
+				<acc2013760513_2608>	1	</acc2013760513_2608>
+				<acc2013760513_2609>	7	</acc2013760513_2609>
+				<acc2013760513_2610>	1	</acc2013760513_2610>
+				<acc2013760513_2611>	1	</acc2013760513_2611>
+				<acc2013760513_2612>	22	</acc2013760513_2612>
+			</seenAlmanacs>
+			<crewAssignRetrainingOption>	3	</crewAssignRetrainingOption>
+			<isEconomicsExpanded>	false	</isEconomicsExpanded>
+			<battleLoadingTabIndex>	0	</battleLoadingTabIndex>
+			<seenTutorialHints>
+				<battleAgainstSubmarineHint>	3	</battleAgainstSubmarineHint>
+				<aaPrioritySectorHint>	3	</aaPrioritySectorHint>
+				<scoutCameraHint>	3	</scoutCameraHint>
+				<shipModifiersHint>	3	</shipModifiersHint>
+				<newRocketsUnderAttackHint>	3	</newRocketsUnderAttackHint>
+				<keyTargetInBattleHint>	2	</keyTargetInBattleHint>
+				<enemySubmarineWavedUsHint>	3	</enemySubmarineWavedUsHint>
+				<movementHint>	1	</movementHint>
+				<enemySubmarineWavedResetHint>	2	</enemySubmarineWavedResetHint>
+				<useAirsupportDCAgainstMines>	3	</useAirsupportDCAgainstMines>
+				<newRocketsFirstAttackHint>	3	</newRocketsFirstAttackHint>
+				<submarineDiveDown>	3	</submarineDiveDown>
+				<submarineDiveUp>	3	</submarineDiveUp>
+				<submarineNoEnergyHint>	3	</submarineNoEnergyHint>
+				<pingerGunHowTo>	3	</pingerGunHowTo>
+				<submarineWaveHitsHint>	3	</submarineWaveHitsHint>
+				<pingerGunTorpedoesShot>	3	</pingerGunTorpedoesShot>
+				<submarineShowTerrain>	3	</submarineShowTerrain>
+				<oilLeakPendingHint>	3	</oilLeakPendingHint>
+				<enemySubmarineWavedPlayerSubmarineHint>	3	</enemySubmarineWavedPlayerSubmarineHint>
+				<enemySubmarineWavedPlayerSubmarineResetHint>	2	</enemySubmarineWavedPlayerSubmarineResetHint>
+				<oilLeakStartedHint>	3	</oilLeakStartedHint>
+				<submarineMultipleTargetsHint>	3	</submarineMultipleTargetsHint>
+				<aimedFireHint>	3	</aimedFireHint>
+			</seenTutorialHints>
+			<tutorialHintsRepeatCount>
+				<battleAgainstSubmarineHint>	1	</battleAgainstSubmarineHint>
+				<aaPrioritySectorHint>	3	</aaPrioritySectorHint>
+				<scoutCameraHint>	3	</scoutCameraHint>
+				<newRocketsUnderAttackHint>	2	</newRocketsUnderAttackHint>
+				<keyTargetInBattleHint>	37	</keyTargetInBattleHint>
+				<enemySubmarineWavedUsHint>	3	</enemySubmarineWavedUsHint>
+				<movementHint>	2	</movementHint>
+				<enemySubmarineWavedResetHint>	1	</enemySubmarineWavedResetHint>
+				<useAirsupportDCAgainstMines>	1	</useAirsupportDCAgainstMines>
+				<newRocketsFirstAttackHint>	2	</newRocketsFirstAttackHint>
+				<submarineDiveDown>	1	</submarineDiveDown>
+				<submarineNoEnergyHint>	1	</submarineNoEnergyHint>
+				<pingerGunHowTo>	1	</pingerGunHowTo>
+				<submarineWaveHitsHint>	9	</submarineWaveHitsHint>
+				<pingerGunTorpedoesShot>	3	</pingerGunTorpedoesShot>
+				<submarineShowTerrain>	6	</submarineShowTerrain>
+				<oilLeakPendingHint>	3	</oilLeakPendingHint>
+				<enemySubmarineWavedPlayerSubmarineHint>	3	</enemySubmarineWavedPlayerSubmarineHint>
+				<enemySubmarineWavedPlayerSubmarineResetHint>	1	</enemySubmarineWavedPlayerSubmarineResetHint>
+				<oilLeakStartedHint>	3	</oilLeakStartedHint>
+				<submarineMultipleTargetsHint>	6	</submarineMultipleTargetsHint>
+				<aimedFireHint>	3	</aimedFireHint>
+			</tutorialHintsRepeatCount>
+			<selectedLootboxType>	3.0000	</selectedLootboxType>
+			<seenPriorLoadingHints>
+				<IDS_TIPS_AIR_DEFENSE_SECTOR_GAIN>	true	</IDS_TIPS_AIR_DEFENSE_SECTOR_GAIN>
+				<IDS_TIPS_SUBMARINE_DEPTH_CONTROL>	true	</IDS_TIPS_SUBMARINE_DEPTH_CONTROL>
+			</seenPriorLoadingHints>
+			<aaPrioritySectorActivateCount>	1880	</aaPrioritySectorActivateCount>
+			<commentWantTo_division />
+			<armsRaceInstructionsSeen>	true	</armsRaceInstructionsSeen>
+			<defaultRoute>
+				<profile>	collections	</profile>
+				<exterior>	ensign	</exterior>
+			</defaultRoute>
+			<summaryInset>	1	</summaryInset>
+			<switchPurchaseShipBuyCommander>	false	</switchPurchaseShipBuyCommander>
+			<crewRecruitmentOnPurchaseOption>	0	</crewRecruitmentOnPurchaseOption>
+			<contactsAndChannelsHeight>	350.0000	</contactsAndChannelsHeight>
+			<crewFiringOption>	2	</crewFiringOption>
+			<chatBoxPositionX>
+				<prebattle>	223.0000	</prebattle>
+			</chatBoxPositionX>
+			<chatBoxPositionY>
+				<prebattle>	777.0000	</prebattle>
+			</chatBoxPositionY>
+			<tabStatsTabIndex>	0	</tabStatsTabIndex>
+			<chatBoxWidth>
+				<prebattle>	600.0000	</prebattle>
+			</chatBoxWidth>
+			<chatBoxHeight>
+				<prebattle>	340.0000	</prebattle>
+			</chatBoxHeight>
+			<divisionPlayersListWidth>	280.0000	</divisionPlayersListWidth>
+			<PBSEconomicsExpand>
+				<creditsModifiers>	false	</creditsModifiers>
+				<creditsSpentPerBattle>	true	</creditsSpentPerBattle>
+			</PBSEconomicsExpand>
+			<crewRetrainingOption>	2	</crewRetrainingOption>
+			<crewResetSkillType>	1	</crewResetSkillType>
+			<isLootboxAnimationFullyVisible>	false	</isLootboxAnimationFullyVisible>
+			<shipPanelExpanded>	true	</shipPanelExpanded>
+			<shipSellAllModulesFlag>	1	</shipSellAllModulesFlag>
+			<shipsHaveSnowflakesSortOrder>	3	</shipsHaveSnowflakesSortOrder>
+			<shipsHaveSnowflakesSortReverse>	false	</shipsHaveSnowflakesSortReverse>
+			<navalFlagAccordeonExpanded>	true	</navalFlagAccordeonExpanded>
+			<shipStatsSortIndex>	3	</shipStatsSortIndex>
+			<shipSortStatsDirection>	false	</shipSortStatsDirection>
+			<shipPanelExpandedOnExteriors>	true	</shipPanelExpandedOnExteriors>
+			<isSmallCarouselView>	false	</isSmallCarouselView>
+			<contactsInset>	0	</contactsInset>
+			<seenEventWikiElements>
+				<bermuda_bermuda_roaming_thunder>	true	</bermuda_bermuda_roaming_thunder>
+				<bermuda_bermuda_event_features_op2>	true	</bermuda_bermuda_event_features_op2>
+			</seenEventWikiElements>
+		</ui>
+		<version>	28	</version>
+		<net_credentials>
+			<base />
+			<demo />
+			<external />
+			<active_server>	WOWS ASIA	</active_server>
+			<last_server_version>	15,11,0,13699633	</last_server_version>
+		</net_credentials>
+		<lobby_values>
+			<ship>	4278105904	</ship>
+			<port_preset>	newyear2027	</port_preset>
+			<sub_port_preset>	newyear2027	</sub_port_preset>
+			<game_type>	CooperativeBattle	</game_type>
+			<game_type_game_param_id>	0	</game_type_game_param_id>
+			<shipBattleHistory>	3743364816,1786285027,3752769328,1741509288,3751687376,1778161106,4179539408,1789222806,3750638896,1774012021,3554555600,1795958229,3760076496,1762782719,4180554960,1774670087,3749623504,1795789173,3720263664,1756045056,3751786448,1796204896,4077795120,1749822975,3550393648,1796833363,3540956880,1782293300,3750639600,1794022441,3750639568,1747664534,4180588496,1747315234,4292818896,1757084576,4274960176,1789707825,3555603760,1795957226,4255004656,1769607801,3247355152,1794488768,3743332304,1786286855,3544102864,1790236086,4076746544,1763476623,3543054128,1789043234,3743365072,1794662651,4277057328,1787409204,4276008720,1753710807,3553539824,1758811887,4074649392,1774616702,3760076144,1786196439,3445536720,1791638409,4292818736,1762583693,4278105904,1796876524,3541972688,1747320209,4075697968,1764684012,3765352400,1768642855,3543577808,1782656530,3764270832,1766066986,3753818064,1755699370,3761190640,1753018160,4180587856,1764686607,3763255024,1758810754,4288591856,1762572463,3729733616,1780406431,3551410160,1755921174,3761157936,1756559404,4284397360,1791642725,4242453776,1761922044,3550361584,1785747772,3760142064,1795961921,4179539792,1746450725,4183701296,1748527322,3529455600,1795960962,3445536752,1793195224,3751720912,1764598686,3763288016,1793448015,3762206512,1784809017,3550361424,1785934048,3760075984,1791643739,4276008752,1788268611,4179539280,1774669389,3676223216,1786195804,3552491504,1765804608,3530504176,1782206367,4180587728,1792157288,3761190896,1760188875,3321837360,1796263633,4179506480,1795685574,4274927440,1796204155,3741234992,1754106145,3553540080,1749976750,3764303664,1749048154,3760108912,1794980453,4181636432,1774777041,4076812272,1760365842,3750705136,1751783344,4251858192,1762787044,3543086896,1795957797,4182685008,1774775730,3761125136,1766760723,4256053232,1766582504,3761190704,1744633677,4183733584,1774753289,3550360880,1770474417,3763254992,1788601066,3741235184,1763278973,3752802288,1782566213,4274960144,1757428178,4179506384,1774670386,3762239280,1777555816,3552524240,1796432538,4184782160,1774670766,3540956912,1776087150,3730782032,1777120264,3750672368,1752152557,3752802256,1754669614,3542004944,1784462380,3550394352,1792158614,3551409616,1756545438,3539908304,1758288042,3552458448,1778160385	</shipBattleHistory>
+			<naval_base_saved_port />
+			<event_lobby_saved_port>	basic	</event_lobby_saved_port>
+			<event_lobby_port />
+		</lobby_values>
+		<common_filters>
+			<shipCarouselSortReverse>	false	</shipCarouselSortReverse>
+			<shipCarouselSortIndex>	4	</shipCarouselSortIndex>
+		</common_filters>
+		<minimapOptions>
+			<PHSC018_Jaarsveld>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PHSC018_Jaarsveld>
+			<minimapSizeIndex>	3	</minimapSizeIndex>
+			<waterAlpha>	85	</waterAlpha>
+			<PJSD708_HSF_Harekaze>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PJSD708_HSF_Harekaze>
+			<PGSC517_Weimar>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSC517_Weimar>
+			<PGSC528_Schill>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSC528_Schill>
+			<PASC528_Congress>
+				<rlsRangeEnabled>	1	</rlsRangeEnabled>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASC528_Congress>
+			<PGSB002_Tirpiz_1942>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSB002_Tirpiz_1942>
+			<PGSB509_Pommern>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSB509_Pommern>
+			<PGSD209_Felix_Schultz>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSD209_Felix_Schultz>
+			<PJSC719_Chikuma_2_Hyb>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PJSC719_Chikuma_2_Hyb>
+			<PASB730_Wisconsin>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASB730_Wisconsin>
+			<PRSC110_Pr_66_Moskva>
+				<rlsRangeEnabled>	1	</rlsRangeEnabled>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PRSC110_Pr_66_Moskva>
+			<PJSD510_Hayate>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PJSD510_Hayate>
+			<PZSD510_Lushun>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PZSD510_Lushun>
+			<PRSD709_Pr_41_Neustrashimy>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PRSD709_Pr_41_Neustrashimy>
+			<PFSC110_Henri_IV>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PFSC110_Henri_IV>
+			<PASC548_San_Diego>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASC548_San_Diego>
+			<PGSD106_Ernst_Gaede>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSD106_Ernst_Gaede>
+			<PGSC509_Siegfried>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSC509_Siegfried>
+			<PBSC109_Neptune>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PBSC109_Neptune>
+			<PJSD718_AZUR_Yukikaze>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PJSD718_AZUR_Yukikaze>
+			<PBSD519_Somme>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PBSD519_Somme>
+			<PASB729_Georgia>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASB729_Georgia>
+			<PHSD509_Groningen>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PHSD509_Groningen>
+			<PGSC506_Admiral_Graf_Spee>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSC506_Admiral_Graf_Spee>
+			<PASC810_Austin>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASC810_Austin>
+			<PGSD207_Z_31>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSD207_Z_31>
+			<PBSC518_Tiger_1959>
+				<rlsRangeEnabled>	1	</rlsRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PBSC518_Tiger_1959>
+			<PASC707_Flint>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASC707_Flint>
+			<PASC006_Atlanta_1942>
+				<rlsRangeEnabled>	1	</rlsRangeEnabled>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASC006_Atlanta_1942>
+			<PASB519_Kearsarge>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASB519_Kearsarge>
+			<PASC519_Tulsa>
+				<rlsRangeEnabled>	1	</rlsRangeEnabled>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASC519_Tulsa>
+			<PASD709_Black>
+				<rlsRangeEnabled>	1	</rlsRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASD709_Black>
+			<PASB517_Florida>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASB517_Florida>
+			<PISB509_Marco_Polo>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PISB509_Marco_Polo>
+			<PHSC019_Menno_Van_Coehoorn>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PHSC019_Menno_Van_Coehoorn>
+			<PBSB517_Nelson>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PBSB517_Nelson>
+			<PBSB507_Hood>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PBSB507_Hood>
+			<PASB208_Nebraska>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASB208_Nebraska>
+			<PBSC516_London>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PBSC516_London>
+			<PBSB002_Warspite_1941>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PBSB002_Warspite_1941>
+			<PZSS716_Xing_Zhong_Guo_14>
+				<submarineLocatorRangeEnabled>	1	</submarineLocatorRangeEnabled>
+				<hydrophoneRangeEnabled>	1	</hydrophoneRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PZSS716_Xing_Zhong_Guo_14>
+			<PVSC108_Ignacio_Allende>
+				<rlsRangeEnabled>	1	</rlsRangeEnabled>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PVSC108_Ignacio_Allende>
+			<PASC710_Salem>
+				<rlsRangeEnabled>	1	</rlsRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASC710_Salem>
+			<PWSD705_Kalmar>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PWSD705_Kalmar>
+			<PJSC720_Kushiro>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PJSC720_Kushiro>
+			<PASB509_Missouri>
+				<rlsRangeEnabled>	1	</rlsRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASB509_Missouri>
+			<PISC507_Duca_degli_Abruzzi>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PISC507_Duca_degli_Abruzzi>
+			<PISC707_Olympian_Francesco_Ferruccio>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PISC707_Olympian_Francesco_Ferruccio>
+			<PGSC016_Deutschland>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSC016_Deutschland>
+			<PVSC109_Santander>
+				<rlsRangeEnabled>	1	</rlsRangeEnabled>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+			</PVSC109_Santander>
+			<PFSB538_Flandre>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PFSB538_Flandre>
+			<PXSC050_Austin_modern>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PXSC050_Austin_modern>
+			<PJSD706_Shinonome>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PJSD706_Shinonome>
+			<PXSD041_Marceau_modern>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PXSD041_Marceau_modern>
+			<PASD037_Hughes>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASD037_Hughes>
+			<PGSD208_Gustav_Julius_Maerker>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSD208_Gustav_Julius_Maerker>
+			<PISC590_Black_Napoli>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PISC590_Black_Napoli>
+			<PASC708_Bridgeport>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASC708_Bridgeport>
+			<PWSD519_Jager>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PWSD519_Jager>
+			<PISB510_Ruggiero_di_Lauria>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PISB510_Ruggiero_di_Lauria>
+			<PASD710_Laffey>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASD710_Laffey>
+			<PBSA518_Ark_Royal>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PBSA518_Ark_Royal>
+			<PISC719_Ferrante_Gonzaga>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PISC719_Ferrante_Gonzaga>
+			<PISD506_Leone>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PISD506_Leone>
+			<PASD038_Osborne>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASD038_Osborne>
+			<PZSC109_Sejong>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PZSC109_Sejong>
+			<PGSB508_Odin>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSB508_Odin>
+			<PASB539_Illinois>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASB539_Illinois>
+			<PASD519_Halford>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PASD519_Halford>
+			<PWSD710_Ragnar>
+				<rlsRangeEnabled>	1	</rlsRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PWSD710_Ragnar>
+			<PBSC505_Exeter>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PBSC505_Exeter>
+			<PJSC507_Tokachi>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PJSC507_Tokachi>
+			<PGSC017_Admiral_Scheer>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSC017_Admiral_Scheer>
+			<PZSC718_Narai>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PZSC718_Narai>
+			<PGSD210_Elbing>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSD210_Elbing>
+			<PVSC110_San_Martin>
+				<rlsRangeEnabled>	1	</rlsRangeEnabled>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PVSC110_San_Martin>
+			<PZSD109_Chung_Mu>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PZSD109_Chung_Mu>
+			<PZSD110_Hsiang_Yang>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PZSD110_Hsiang_Yang>
+			<PVSC105_La_Argentina>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PVSC105_La_Argentina>
+			<PVSC106_Almirante_Cochrane>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PVSC106_Almirante_Cochrane>
+			<PVSC107_Coronel_Bolognesi>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PVSC107_Coronel_Bolognesi>
+			<PFSD710_Chateaurenault>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PFSD710_Chateaurenault>
+			<PJSB526_Ise>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PJSB526_Ise>
+			<PZSD518_Fen_Yang>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PZSD518_Fen_Yang>
+			<PGSB928_Hunt_Bismarck_1941>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSB928_Hunt_Bismarck_1941>
+			<PGSC508_Prinz_Eugen>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSC508_Prinz_Eugen>
+			<PUSD510_Vampire_2>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PUSD510_Vampire_2>
+			<PBSC526_Dido>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PBSC526_Dido>
+			<PGSC018_Knesebeck>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSC018_Knesebeck>
+			<PGSC019_Manteuffel>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSC019_Manteuffel>
+			<PUSC510_Brisbane>
+				<rlsRangeEnabled>	1	</rlsRangeEnabled>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PUSC510_Brisbane>
+			<PGSC717_Nurnberg_1944>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSC717_Nurnberg_1944>
+			<PBSC810_Defence>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PBSC810_Defence>
+			<PGSC010_Prinz_Adalbert>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSC010_Prinz_Adalbert>
+			<PBSC716_Orion_1944>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PBSC716_Orion_1944>
+			<PFSD019_Orage>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PFSD019_Orage>
+			<PJSC520_Yoshino>
+				<sonarRangeEnabled>	1	</sonarRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PJSC520_Yoshino>
+			<PXSC999_Siegfried_1510>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PXSC999_Siegfried_1510>
+			<PBSB526_Repulse>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PBSB526_Repulse>
+			<PWSD110_Halland>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PWSD110_Halland>
+			<PGSB717_Scharnhorst_1943>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PGSB717_Scharnhorst_1943>
+			<PWSC710_Svea>
+				<rlsRangeEnabled>	1	</rlsRangeEnabled>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PWSC710_Svea>
+			<PBSB708_Prince_of_Wales>
+				<aaRangeMaxEnabled>	1	</aaRangeMaxEnabled>
+				<atbaRangeEnabled>	1	</atbaRangeEnabled>
+				<visibilityPlaneRangeEnabled>	1	</visibilityPlaneRangeEnabled>
+			</PBSB708_Prince_of_Wales>
+		</minimapOptions>
+		<interfaceScale>	1.7500	</interfaceScale>
+		<actionPanel>
+			<id_2013760513>
+				<ship_4276008720>
+					<wt_0>	1,0	</wt_0>
+				</ship_4276008720>
+				<ship_3552458448>
+					<wt_1>	0,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_3552458448>
+				<ship_3752769328>
+					<wt_0>	1,0	</wt_0>
+				</ship_3752769328>
+				<ship_3741234992>
+					<wt_0>	1,0	</wt_0>
+				</ship_3741234992>
+				<ship_3741235184>
+					<wt_0>	1,0	</wt_0>
+				</ship_3741235184>
+				<ship_4292818736>
+					<wt_0>	1,0	</wt_0>
+				</ship_4292818736>
+				<ship_3761190704>
+					<wt_0>	1,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_3761190704>
+				<ship_4075697968>
+					<wt_1>	1,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_4075697968>
+				<ship_3540956880>
+					<wt_0>	0,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_3540956880>
+				<ship_3529455600>
+					<wt_0>	1,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_3529455600>
+				<ship_4179539408>
+					<wt_0>	0,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_4179539408>
+				<ship_3760076496>
+					<wt_1>	1,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_3760076496>
+				<ship_3760075984>
+					<wt_1>	1,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_3760075984>
+				<ship_3551409616>
+					<wt_1>	1,0	</wt_1>
+					<wt_0>	1,0	</wt_0>
+				</ship_3551409616>
+				<ship_4179539792>
+					<wt_0>	1,0	</wt_0>
+				</ship_4179539792>
+				<ship_3720263664>
+					<wt_0>	0,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_3720263664>
+				<ship_4183701296>
+					<wt_1>	1,0	</wt_1>
+					<wt_0>	1,0	</wt_0>
+				</ship_4183701296>
+				<ship_3761157936>
+					<wt_0>	1,0	</wt_0>
+				</ship_3761157936>
+				<ship_4180588496 />
+				<ship_3541972688>
+					<wt_1>	1,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_3541972688>
+				<ship_3750639568>
+					<wt_1>	0,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_3750639568>
+				<ship_3530504176>
+					<wt_0>	1,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_3530504176>
+				<ship_3761125136>
+					<wt_1>	1,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_3761125136>
+				<ship_3764303664>
+					<wt_0>	1,0	</wt_0>
+				</ship_3764303664>
+				<ship_3445536752>
+					<wt_0>	1,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_3445536752>
+				<ship_4077795120>
+					<wt_0>	1,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_4077795120>
+				<ship_3751720912 />
+				<ship_3553540080>
+					<wt_0>	0,0	</wt_0>
+				</ship_3553540080>
+				<ship_4288591856>
+					<wt_0>	1,0	</wt_0>
+				</ship_4288591856>
+				<ship_3750705136>
+					<wt_0>	1,0	</wt_0>
+				</ship_3750705136>
+				<ship_3750672368>
+					<wt_0>	0,0	</wt_0>
+				</ship_3750672368>
+				<ship_3551410160>
+					<wt_1>	1,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_3551410160>
+				<ship_3752802288>
+					<wt_0>	1,0	</wt_0>
+				</ship_3752802288>
+				<ship_3761190640 />
+				<ship_4274960144>
+					<wt_0>	0,0	</wt_0>
+				</ship_4274960144>
+				<ship_3752802256>
+					<wt_0>	1,0	</wt_0>
+				</ship_3752802256>
+				<ship_3763288016>
+					<wt_0>	1,0	</wt_0>
+				</ship_3763288016>
+				<ship_4076812272>
+					<wt_0>	1,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_4076812272>
+				<ship_3753818064>
+					<wt_0>	0,0	</wt_0>
+				</ship_3753818064>
+				<ship_4292818896>
+					<wt_0>	1,0	</wt_0>
+				</ship_4292818896>
+				<ship_3543577808>
+					<wt_2>	1,0	</wt_2>
+				</ship_3543577808>
+				<ship_4181636432 />
+				<ship_3550394352>
+					<wt_0>	1,0	</wt_0>
+				</ship_3550394352>
+				<ship_3555603760 />
+				<ship_3539908304>
+					<wt_0>	1,0	</wt_0>
+				</ship_3539908304>
+				<ship_3761190896>
+					<wt_0>	1,0	</wt_0>
+				</ship_3761190896>
+				<ship_3763255024>
+					<wt_0>	0,0	</wt_0>
+				</ship_3763255024>
+				<ship_3553539824>
+					<wt_0>	1,0	</wt_0>
+				</ship_3553539824>
+				<ship_4278105904>
+					<wt_0>	1,0	</wt_0>
+				</ship_4278105904>
+				<ship_4180587856 />
+				<ship_3730782032>
+					<wt_0>	1,0	</wt_0>
+				</ship_3730782032>
+				<ship_4242453776 />
+				<ship_3751786448>
+					<ct_0>	1	</ct_0>
+					<ct_9>	1	</ct_9>
+				</ship_3751786448>
+				<ship_3554555600>
+					<wt_0>	0,0	</wt_0>
+				</ship_3554555600>
+				<ship_4251858192 />
+				<ship_4256053232>
+					<wt_0>	0,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_4256053232>
+				<ship_4076746544>
+					<wt_1>	1,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_4076746544>
+				<ship_3676223216>
+					<wt_0>	1,0	</wt_0>
+				</ship_3676223216>
+				<ship_3552491504>
+					<wt_0>	1,0	</wt_0>
+				</ship_3552491504>
+				<ship_3750638896>
+					<wt_1>	1,0	</wt_1>
+				</ship_3750638896>
+				<ship_3760142064>
+					<wt_0>	0,0	</wt_0>
+				</ship_3760142064>
+				<ship_3550361584>
+					<wt_1>	1,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_3550361584>
+				<ship_3540956912>
+					<wt_0>	1,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_3540956912>
+				<ship_3764270832 />
+				<ship_4255004656>
+					<wt_0>	1,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_4255004656>
+				<ship_4180587728>
+					<wt_0>	0,0	</wt_0>
+				</ship_4180587728>
+				<ship_3762239280>
+					<wt_0>	1,0	</wt_0>
+				</ship_3762239280>
+				<ship_3729733616>
+					<wt_0>	0,0	</wt_0>
+				</ship_3729733616>
+				<ship_3750639600>
+					<wt_1>	1,0	</wt_1>
+				</ship_3750639600>
+				<ship_3550360880>
+					<wt_1>	1,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_3550360880>
+				<ship_3765352400>
+					<wt_0>	0,0	</wt_0>
+				</ship_3765352400>
+				<ship_3763254992>
+					<wt_0>	0,0	</wt_0>
+				</ship_3763254992>
+				<ship_4277057328>
+					<wt_0>	1,0	</wt_0>
+				</ship_4277057328>
+				<ship_3542004944>
+					<wt_1>	1,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_3542004944>
+				<ship_4074649392>
+					<wt_0>	1,0	</wt_0>
+				</ship_4074649392>
+				<ship_4179539280 />
+				<ship_4180554960 />
+				<ship_4179506384 />
+				<ship_4184782160 />
+				<ship_4183733584 />
+				<ship_4182685008 />
+				<ship_3550361424>
+					<wt_1>	1,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_3550361424>
+				<ship_3743364816>
+					<wt_0>	1,0	</wt_0>
+				</ship_3743364816>
+				<ship_3751687376>
+					<wt_0>	1,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_3751687376>
+				<ship_3321837360>
+					<wt_0>	1,0	</wt_0>
+				</ship_3321837360>
+				<ship_3762206512>
+					<wt_0>	0,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_3762206512>
+				<ship_3760076144>
+					<wt_1>	0,0	</wt_1>
+				</ship_3760076144>
+				<ship_3743332304>
+					<wt_1>	0,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_3743332304>
+				<ship_4276008752>
+					<wt_0>	0,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_4276008752>
+				<ship_4274960176>
+					<wt_0>	1,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_4274960176>
+				<ship_3760108912>
+					<wt_0>	0,0	</wt_0>
+				</ship_3760108912>
+				<ship_3543054128>
+					<wt_0>	1,0	</wt_0>
+				</ship_3543054128>
+				<ship_3445536720>
+					<wt_0>	0,0	</wt_0>
+				</ship_3445536720>
+				<ship_4284397360>
+					<wt_0>	1,0	</wt_0>
+				</ship_4284397360>
+				<ship_3544102864 />
+				<ship_4274927440>
+					<wt_1>	0,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_4274927440>
+				<ship_3749623504>
+					<wt_0>	1,0	</wt_0>
+				</ship_3749623504>
+				<ship_3247355152 />
+				<ship_3743365072>
+					<wt_0>	1,0	</wt_0>
+				</ship_3743365072>
+				<ship_4179506480>
+					<wt_1>	0,0	</wt_1>
+				</ship_4179506480>
+				<ship_3543086896>
+					<wt_0>	1,0	</wt_0>
+				</ship_3543086896>
+				<ship_3550393648>
+					<wt_0>	0,0	</wt_0>
+					<wt_1>	1,0	</wt_1>
+				</ship_3550393648>
+				<ship_3552524240>
+					<wt_0>	0,0	</wt_0>
+				</ship_3552524240>
+			</id_2013760513>
+			<id_0>
+				<ship_4075697968>
+					<wt_1>	1,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_4075697968>
+				<ship_3760076496>
+					<wt_1>	0,0	</wt_1>
+					<wt_0>	0,0	</wt_0>
+				</ship_3760076496>
+				<ship_3445536752>
+					<wt_0>	1,0	</wt_0>
+				</ship_3445536752>
+				<ship_3550361424>
+					<wt_1>	0,0	</wt_1>
+					<wt_0>	1,0	</wt_0>
+				</ship_3550361424>
+			</id_0>
+		</actionPanel>
+	</scriptsPreferences>
+	<clientVersion>	15,11,0,0	</clientVersion>
+</preferences.xml>

@@ -48,6 +48,42 @@
           }
         }
       }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Shown by the system when the app browses the local network for the PC bridge.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WoWs Insight looks for the bridge app on your local network to show the roster and stats of the battle running on your PC."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WoWs Insight はローカルネットワークでパソコン版アプリを探し、パソコンで進行中の戦闘のメンバーと戦績を表示します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WoWs Insight는 로컬 네트워크에서 PC용 프로그램을 찾아 PC에서 진행 중인 전투의 명단과 전적을 표시합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WoWs Insight 需要访问本地网络，以便发现电脑端程序并显示电脑上正在进行的对局名单与战绩。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WoWs Insight 需要存取本地網路，以便發現電腦端程式並顯示電腦上正在進行的對局名單與戰績。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

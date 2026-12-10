@@ -18,6 +18,7 @@ struct ShipDetailView: View {
         }
         .navigationTitle(ship.ship.name)
         .navigationBarTitleDisplayMode(.inline)
+        .hidesRootTabBar()
     }
 
     private var stats: ModeStats? { ship.stats(for: mode) }

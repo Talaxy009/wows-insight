@@ -141,21 +141,21 @@ class YuyukoMappersTest {
 
         assertEquals(
             "大和",
-            meta.toShipInfo(ShipNameLanguage.CHINESE, GameServer.ASIA).name,
+            meta.toShipInfo(ShipNameLanguage.CHINESE, GameServer.ASIA, 1L).name,
         )
         assertEquals(
             "鲸",
-            meta.toShipInfo(ShipNameLanguage.CHINESE, GameServer.CN).name,
+            meta.toShipInfo(ShipNameLanguage.CHINESE, GameServer.CN, 1L).name,
         )
         assertEquals(
             "Yamato",
-            meta.toShipInfo(ShipNameLanguage.ENGLISH, GameServer.ASIA).name,
+            meta.toShipInfo(ShipNameLanguage.ENGLISH, GameServer.ASIA, 1L).name,
         )
-        assertEquals("X", meta.toShipInfo(ShipNameLanguage.ENGLISH, GameServer.ASIA).tierLabel)
-        assertEquals("Battleship", meta.toShipInfo(ShipNameLanguage.ENGLISH, GameServer.ASIA).type)
+        assertEquals("X", meta.toShipInfo(ShipNameLanguage.ENGLISH, GameServer.ASIA, 1L).tierLabel)
+        assertEquals("Battleship", meta.toShipInfo(ShipNameLanguage.ENGLISH, GameServer.ASIA, 1L).type)
         assertEquals(
             "https://example.invalid/ship.png",
-            meta.toShipInfo(ShipNameLanguage.ENGLISH, GameServer.ASIA).imageUrl,
+            meta.toShipInfo(ShipNameLanguage.ENGLISH, GameServer.ASIA, 1L).imageUrl,
         )
     }
 
@@ -227,5 +227,13 @@ class YuyukoMappersTest {
         assertEquals("[O7]", YuyukoClanInfo(tag = "O7", name = " ").displayName)
         assertEquals("Solo Sailors", YuyukoClanInfo(name = "Solo Sailors").displayName)
         assertNull(YuyukoClanInfo(tag = "", name = "").displayName)
+    }
+
+    @Test
+    fun clanDisplayTagIsTheAbbreviationAlone() {
+        assertEquals("[O7]", YuyukoClanInfo(tag = "O7", name = "Praefecti naumachia").displayTag)
+        assertEquals("[O7]", YuyukoClanInfo(tag = " O7 ", name = " ").displayTag)
+        assertNull(YuyukoClanInfo(name = "Solo Sailors").displayTag)
+        assertNull(YuyukoClanInfo(tag = "", name = "").displayTag)
     }
 }

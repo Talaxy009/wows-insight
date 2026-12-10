@@ -40,6 +40,15 @@ object StatFormat {
 
     fun date(day: LocalDate?): String = day?.format(dateFormatter) ?: PLACEHOLDER
 
+    /** Local date and time of an instant, e.g. the arena file's modification time. */
+    fun dateTime(instant: Instant?): String {
+        if (instant == null) return PLACEHOLDER
+        return DateTimeFormatter
+            .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withZone(ZoneId.systemDefault())
+            .format(instant)
+    }
+
     /** `MEDIUM` is the style iOS uses (`.abbreviated`): "2026年11月14日" / "Nov 14, 2026". */
     private val dateFormatter: DateTimeFormatter =
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)

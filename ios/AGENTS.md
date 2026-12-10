@@ -31,6 +31,7 @@ ios/
     ├── Models/
     │   ├── GameServer.swift           // 五个服务器与 API 服务器码映射
     │   ├── APIModels.swift            // 界面使用的数据模型
+    │   ├── ArenaInfo.swift            // tempArenaInfo.json 容错解码与客户端规则
     │   ├── BattleMode.swift           // 战斗类型与 API 代码
     │   ├── BattleStats.swift          // 统计字段、派生数据与最高记录
     │   ├── PersonalRating.swift       // 评分值与评分档位
@@ -41,34 +42,50 @@ ios/
     │   └── ShipNation.swift           // 战舰国家与本地化标签
     ├── Networking/
     │   ├── YuyukoClient.swift         // async/await API 客户端
-    │   └── YuyukoModels.swift         // Yuyuko 响应 DTO 与到界面模型的映射
+    │   ├── YuyukoModels.swift         // Yuyuko 响应 DTO 与到界面模型的映射
+    │   ├── BridgeClient.swift         // PC bridge 协议 v1 长轮询
+    │   └── BridgeDiscovery.swift      // NWBrowser 浏览 _wowsinsight._tcp
     ├── ViewModels/
     │   ├── SearchModel.swift          // 搜索、防抖、取消
     │   ├── PlayerModel.swift          // 并发加载玩家总览 + 战舰列表
-    │   └── FavoritesStore.swift       // 收藏读写、排序、导入导出
+    │   ├── FavoritesStore.swift       // 收藏读写、排序、导入导出
+    │   ├── PairingStore.swift         // 已配对 PC 的持久化
+    │   └── ArenaModel.swift           // 对局页状态机、长轮询、两层战绩
     ├── Views/
-    │   ├── RootView.swift             // 根视图、评分说明
+    │   ├── RootView.swift             // 底部标签栏（查询 / 对局）、评分说明
     │   ├── SearchView.swift           // 搜索页 + 首页收藏
     │   ├── PlayerView.swift           // 玩家页与战舰列表
     │   ├── PlayerCards.swift          // 玩家页卡片组件
     │   ├── PlayerCharts.swift         // 玩家页图表（趋势、评分分布）
     │   ├── ShipDetailView.swift       // 单舰详情
     │   ├── AboutView.swift            // 关于页（图标 / 版本 / 外链）
+    │   ├── ArenaView.swift            // 对局页
+    │   ├── PairingView.swift          // 配对 sheet（mDNS + 手动输入）
     │   ├── Components.swift           // 评分徽章、统计格子等
     │   └── Theme.swift                // 颜色、卡片样式
     ├── Utilities/
     │   ├── Formatting.swift           // 数字 / 百分比 / 日期格式化
     │   └── TaskCancellation.swift     // 取消错误的统一判断
+    ├── Info.plist                     // 与生成结果合并的部分 Info.plist（数组 / 字典类 key）
     ├── Localizable.xcstrings          // en / ja / ko / zh-Hans / zh-Hant 界面文案
-    ├── InfoPlist.xcstrings            // 各语言 App 名称
+    ├── InfoPlist.xcstrings            // 各语言 App 名称、NSLocalNetworkUsageDescription
     ├── PrivacyInfo.xcprivacy          // UserDefaults 隐私清单
     └── Assets.xcassets                // AppIcon、AppIconPreview、AccentColor
 ```
 
-页面有四个主界面：搜索 / 收藏首页、玩家详情、单舰详情、关于（从首页「⋯」收藏菜单进入）。
+页面有五个主界面：底部标签栏的「查询」（搜索 / 收藏首页）与「对局」、玩家详情、单舰详情、关于
+（从首页「⋯」收藏菜单进入）。
 
 ## 实现要点
 
+- **底部标签栏**：`RootView` 是 iOS 18 的 `TabView` + `Tab`（查询 / 对局），每个标签各自一个
+  `NavigationStack`（`SearchView` 自带，对局页在 `ArenaView` 里）。`FavoritesStore` 仍然在
+  `RootView` 用 `.environment` 注入一次，两个栈都能拿到；对局里点玩家行 push 的是同一个
+  `PlayerView`（`navigationDestination(for: PlayerTarget.self)`），不复制玩家页。图标用
+  SF Symbols（`magnifyingglass` / `person.2`），标题走 `L10n.Tab`。二级页（`PlayerView` /
+  `ShipDetailView` / `AboutView`）用 `RootView.swift` 的 `hidesRootTabBar()`（即
+  `.toolbar(.hidden, for: .tabBar)`）隐藏底部栏，返回时由 SwiftUI 自动恢复；新增二级页也要加，
+  否则标签栏会占掉底部空间。
 - **Swift 6 / 严格并发**：`YuyukoClient` 是 `Sendable` 值类型，ViewModel 使用
   `@MainActor @Observable`。
 - **取消与防抖**：搜索框每次变化通过 `.task(id:)` 取消上一次请求，等待 350ms 后请求；
@@ -163,6 +180,73 @@ ios/
   切换开关。key 在 catalog 里缺失时会直接显示 key 本身，等于把漏翻译暴露出来。App 名称由
   `InfoPlist.xcstrings` 本地化；战舰名称语言由 `AppConfig.shipNameLanguage` 跟随。
 
+## 对局页（PC bridge）
+
+协议、字段假设、客户端规则与验证状态以
+[`wows-arena-bridge`](../.agents/skills/wows-arena-bridge/SKILL.md) 为准，两端必须一致；这里只记
+iOS 侧的实现要点。
+
+- **状态机**：`ArenaModel.ConnectionState` = `unpaired` → `connecting` → `waiting`（已连接、没有
+  对局）/ `inBattle` → `disconnected`。页面按状态切换 `ContentUnavailableView` / 名单，没有错误
+  对话框；`disconnected` 给「重试」（`L10n.Common.retry`）。
+- **长轮询**：`BridgeClient.arena(rev:wait:)`，HTTP 超时 = `wait + 10` 秒；200 = 快照，
+  204 = 立刻重发，401 = 密钥错误（`run()` 删除配对并回到 `unpaired`，不再重试），429 = 被限速
+  （按普通失败退避），其余抛 `BridgeError`。`run()` 是一个 `while !Task.isCancelled`
+  循环，失败后指数退避 1 / 2 / 4 / 8 / 16 秒、上限 30 秒，成功一次即清零。**取消不算错误**：
+  `URLError.cancelled` 统一转 `CancellationError`，`run()` 直接返回。
+- **仅前台**：`ArenaView` 用 `.task(id:)`，id 由 `scenePhase == .active`、已配对 PC 和重连计数
+  组成——退到后台就取消轮询，回前台（或配对变化 / 点「重新连接」）立刻重开。
+- **两层的并发上限**：第一层 `account/ship/info` 上限 6、第二层 `account/user/info2` 上限 3，
+  用 `withTaskGroup` 滑动窗口实现（`runLimited`）；第一层全部返回后先补舰名（百科，同样上限 6、
+  按 `shipId` 去重），然后才发第二层。取数口径（排位 → `RANK_SOLO`，其余 → `PVP`）由
+  `ArenaInfo.statsMode(for:)` 决定。
+- **账号按昵称找**：`vehicles[].id` 是对局内实体 ID，不是账号 ID（`ArenaParticipant.entityId`，只用于
+  对局标识）。第一层每个任务先 `YuyukoClient.arenaAccountID(nickname:server:)`（`one: true` 精确搜索）
+  拿到账号，写进 `ArenaRow.accountId`（`nil` 时行不可点击），再请求 `ship/info`；查无此人两个格子
+  都是 `noStats`；第二层只对找到账号的行发。
+- **去重与取消**：同一对局内昵称 → 账号按小写昵称只查一次（`accountLookups`，并发的同名查询共用
+  一个 `Task`，查到 / 查无此人 / 失败都缓存到本局结束）；第一层按 `(小写昵称, shipId)`、第二层按
+  `accountId`、百科按 `shipId` 各只发一次。新对局（`ArenaMatch.fingerprint` 变化）时
+  `cancelPendingRequests()` 取消未完成的请求并清空昵称查询表；每个响应回来后先检查
+  `Task.isCancelled` 再写行，旧对局的迟到响应不会写进新对局的行（行更新都在 MainActor 上，检查与
+  写入之间没有挂起点）。
+- **渐进渲染**：行先按 `tempArenaInfo.json` 里的昵称渲染（舰名 / 战绩占位），第一层逐行补
+  昵称、公会、舰名、本舰评分 / 胜率 / 场次，第二层补玩家整体评分——**不要等全部返回再渲染**，
+  这与玩家页「一次成型」不同，是刻意的。行内公会只显示缩写 `[TAG]`（`YuyukoClanInfo.displayTag`；
+  玩家页仍用 `displayName` 显示 `[TAG] Name`），没有缩写就不显示。
+- **联合作战隐藏敌方**：`ArenaInfo.hidesEnemyTeam(match.mode)` 为真时，`ArenaView` 不渲染
+  `L10n.Arena.Section.enemies`，`ArenaModel.visibleRows` 把敌方行排除在第一层、百科回退和第二层
+  之外。行仍留在 `allies` / `enemies` 状态里（文件里有），只是不显示、不发请求。
+- **区服**：桥的 `realm` → 用户手选（存进 `PairingStore`）；没有别的兜底（文件里没有账号 ID，
+  无法反查），都拿不到时页面给 `L10n.Arena.serverPrompt` 提示并让用户选。桥后来报告了 `realm`
+  就以桥为准并重新取数。工具栏的「切换服务器」在桥没有报告 `realm` 时一直可见
+  （`ArenaModel.needsServerChoice`），手选会改写配对信息 → 轮询重启，所以立即生效。舰名遵守根
+  AGENTS.md 的规则，服务器取解析出的区服。
+- **行内状态**：`ArenaRowLoad` 区分 `idle` / `loading` / `ready` / `noStats`（信封 404、HTTP 404、
+  `typeInfo` 缺当前类型、`battle == false`）/ `hidden` / `failed` / `skipped`（人机，不发请求）。
+  第一层判定隐藏就把玩家格也标成隐藏并跳过第二层，第二层判定隐藏时把本行的舰船格也标成隐藏。
+  第一层请求失败只把该行标成「查询失败」，名单和文件里的昵称照常显示。
+- **只对私网主机用 http**：`BridgeHost.isLocalNetwork` 只认 RFC 1918、链路本地、IPv6 ULA 与
+  `.local` 主机名（**不含回环 / localhost**，与 Android 的 `CleartextGuard` 一致），`BridgeClient`
+  只对这些主机拼 `http://`，其余一律 `https://`；配对表单用同一个判断做校验。
+- **屏幕常亮**：`ArenaView` 在 `onAppear` / `onDisappear` 与 `scenePhase` 变化时同步
+  `UIApplication.shared.isIdleTimerDisabled`，只在「对局页可见且应用在前台」时为真。
+- **配对**：`PairingStore` 把主机名 / 地址列表 / 端口 / 4 位配对密钥 / 手动区服以 JSON 存进
+  `UserDefaults` 的独立键 `arena.pairedPC`（**不进收藏导出文件**）；`forget()` 连密钥一起删。
+  `PairingView` 是 sheet + `Form`：mDNS 发现到的 PC（点选后只需填密钥）+ 手动输入，密钥输入框只收
+  数字、最多 4 位（`PairingKey.normalized` 补前导零）；提交时先 `GET /v1/hello` 校验
+  `app` / `protocol == 1`，再不带 `rev` 拉一次快照校验密钥；401 / 429 直接提示，不换地址重试。
+- **Info.plist 合并方式**：target 仍是 `GENERATE_INFOPLIST_FILE = YES` + `INFOPLIST_KEY_*`，
+  另加 `INFOPLIST_FILE = WoWsInsight/Info.plist`（Xcode 13+ 会把生成的键合并进去）。这个部分
+  plist 只放构建设置表达不了的数组 / 字典：`NSBonjourServices = [_wowsinsight._tcp]`、
+  `NSAppTransportSecurity > NSAllowsLocalNetworking = true`，以及 `NSLocalNetworkUsageDescription`
+  的基值（多语言文案在 `InfoPlist.xcstrings`，构建后是各 `<lang>.lproj/InfoPlist.strings`；基值
+  重复英文文案，给 catalog 没翻译的系统语言兜底）。因为它在文件夹同步分组里，必须用
+  `PBXFileSystemSynchronizedBuildFileExceptionSet` 的 `membershipExceptions` 把它排除出
+  Copy Bundle Resources，否则报 `Multiple commands produce …/Info.plist`。没有新增任何 entitlement。
+- **隐私清单**：对局页没有新增被要求声明的 API（`UserDefaults` 已声明 CA92.1），
+  `PrivacyInfo.xcprivacy` 无需改动。
+
 ## 多语言与新增语言
 
 文案全部在 `Localizable.xcstrings`，代码通过 `L10n.swift` 的语义化 key 引用，没有英文兜底（漏 key
@@ -192,6 +276,13 @@ swiftc -typecheck -swift-version 6 -sdk "$SDK" -target arm64-apple-ios18.0-simul
 # 构建
 xcodebuild -project WoWsInsight.xcodeproj -scheme WoWsInsight \
   -destination 'generic/platform=iOS Simulator' build
+
+# 确认对局页的三个 Info.plist 键真的进了产物（DerivedData 路径以构建输出为准）
+APP=~/Library/Developer/Xcode/DerivedData/WoWsInsight-*/Build/Products/Debug-iphonesimulator/WoWsInsight.app
+/usr/libexec/PlistBuddy -c 'Print :NSBonjourServices' $APP/Info.plist
+/usr/libexec/PlistBuddy -c 'Print :NSAppTransportSecurity' $APP/Info.plist
+/usr/libexec/PlistBuddy -c 'Print :NSLocalNetworkUsageDescription' $APP/Info.plist
+/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' $APP/Info.plist
 ```
 
 > 本机的 DSH 文件沙盒会阻止 Xcode 的 Swift 宏插件子进程；命令行构建时加了

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The arena bridge is a plain-HTTP service on the local network, and Network
+  Security Config cannot allow cleartext per address range. Cleartext is
+  therefore permitted here, and the real limit lives in code: only a paired
+  host that is a private IP literal (RFC 1918 / link-local / IPv6 ULA) or a
+  `.local` mDNS name is ever given an `http://` URL
+  (see `data/bridge/CleartextGuard.kt`). Everything else stays HTTPS.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

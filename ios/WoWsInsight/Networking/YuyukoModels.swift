@@ -65,6 +65,13 @@ struct YuyukoClanInfo: Decodable, Sendable {
         case (true, true): return nil
         }
     }
+
+    /// "[TAG]" alone, for places too narrow for the full name (the arena
+    /// roster); `nil` when the clan has no tag.
+    var displayTag: String? {
+        let tag = tag?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return tag.isEmpty ? nil : "[\(tag)]"
+    }
 }
 
 struct YuyukoModeSummary: Decodable, Sendable {
@@ -73,8 +80,24 @@ struct YuyukoModeSummary: Decodable, Sendable {
     let shipInfo: YuyukoStatsBlock?
     /// `account/ship/info/list` nests the totals under `battleInfo`.
     let battleInfo: YuyukoStatsBlock?
+    /// `account/ship/info` flags a battle type without data. Optional: a
+    /// missing flag means "unknown", not "no data".
+    let battle: Bool?
 
     var stats: YuyukoStatsBlock? { battleInfo ?? shipInfo }
+}
+
+// MARK: - Single ship of one account (arena page)
+
+/// `account/ship/info`: the light request the arena page sends per row.
+///
+/// The endpoint answers HTTP 200 with envelope `code 404` when the player
+/// never played the ship, in which case neither `shipInfo` nor `userInfo` is
+/// present and the caller falls back to the encyclopedia.
+struct YuyukoShipInfoData: Decodable, Sendable {
+    let userInfo: YuyukoUserDetail?
+    let shipInfo: YuyukoShipMeta?
+    let typeInfo: [String: YuyukoModeSummary]?
 }
 
 // MARK: - Per-ship statistics
@@ -90,7 +113,8 @@ struct YuyukoShipEntry: Decodable, Sendable {
 }
 
 struct YuyukoShipMeta: Decodable, Sendable {
-    let shipId: Int
+    /// Optional like every DTO field; callers pass the ID they asked for.
+    let shipId: Int?
     let nameCn: String?
     let nameCn360: String?
     let nameEnglish: String?
@@ -98,6 +122,12 @@ struct YuyukoShipMeta: Decodable, Sendable {
     let shipType: String?
     let country: String?
     let imgSmall: String?
+
+    /// Every field is optional, so any JSON object decodes; this tells a real
+    /// ship record from an object of some other shape.
+    var hasName: Bool {
+        nameCn != nil || nameCn360 != nil || nameEnglish != nil
+    }
 }
 
 // MARK: - Shared numbers
@@ -236,7 +266,7 @@ extension BattleStats {
 extension YuyukoShipMeta {
     /// Picks the localized name. Chinese players on the China realm see the
     /// 360 translation, everyone else the WG one.
-    func name(language: ShipNameLanguage, server: GameServer) -> String {
+    func name(language: ShipNameLanguage, server: GameServer, fallbackID: Int = 0) -> String {
         func first(_ candidates: [String?]) -> String? {
             candidates.compactMap { $0 }.first { !$0.isEmpty }
         }
@@ -247,17 +277,64 @@ extension YuyukoShipMeta {
         let english = first([nameEnglish, nameCn, nameCn360])
 
         let resolved = language == .chinese ? chinese : english
-        return resolved ?? L10n.Ship.unknownShip(String(shipId))
+        return resolved ?? L10n.Ship.unknownShip(String(shipId ?? fallbackID))
     }
 
-    func shipInfo(language: ShipNameLanguage, server: GameServer) -> ShipInfo {
-        ShipInfo(
-            shipId: shipId,
-            name: name(language: language, server: server),
+    func shipInfo(language: ShipNameLanguage, server: GameServer, fallbackID: Int = 0) -> ShipInfo {
+        let id = shipId ?? fallbackID
+        return ShipInfo(
+            shipId: id,
+            name: name(language: language, server: server, fallbackID: id),
             tier: level ?? 0,
             type: shipType ?? "",
             nation: ShipNation(apiName: country),
             imageURLString: imgSmall
         )
     }
+}
+
+// MARK: - Arena page
+
+/// What one `account/ship/info` answer means for an arena row.
+struct ArenaShipReport: Sendable {
+    /// The API nickname; the roster keeps the one from the game file until this
+    /// arrives.
+    let nickname: String?
+    /// The clan's abbreviation, "[TAG]"; the roster shows no full name.
+    let clanTag: String?
+    /// `nil` when the player never played the ship, so the name has to come
+    /// from the encyclopedia.
+    let ship: ShipInfo?
+    /// `false` when the player never played the ship, or has no data in the
+    /// battle type of the current match.
+    let hasStats: Bool
+    let rating: PlayerRating
+    let battles: Int
+    let winRate: Double
+    /// The account is known but carries no name, which is how an account
+    /// without public records answers.
+    let isHidden: Bool
+
+    static let noStats = ArenaShipReport(
+        nickname: nil,
+        clanTag: nil,
+        ship: nil,
+        hasStats: false,
+        rating: .unknown,
+        battles: 0,
+        winRate: 0,
+        isHidden: false
+    )
+}
+
+/// What one `account/user/info2` answer means for an arena row.
+struct ArenaPlayerReport: Sendable {
+    let rating: PlayerRating
+    /// `false` when the account has no numbers in the battle type of the match.
+    let hasStats: Bool
+    /// `info2` answers without a user name for an account without public
+    /// records; that is "hidden", not "failed".
+    let isHidden: Bool
+
+    static let hidden = ArenaPlayerReport(rating: .unknown, hasStats: false, isHidden: true)
 }

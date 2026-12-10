@@ -25,3 +25,13 @@ enum StatFormat {
             .formatted(date: .abbreviated, time: .omitted)
     }
 }
+
+extension String {
+    /// Without leading or trailing whitespace and newlines.
+    var trimmed: String {
+        trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// `nil` instead of an empty string, so an optional never carries a blank.
+    var nilIfEmpty: String? { isEmpty ? nil : self }
+}

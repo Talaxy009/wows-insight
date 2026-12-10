@@ -6,24 +6,17 @@ import com.talaxy.wowsinsight.data.model.GameServer
 import com.talaxy.wowsinsight.data.model.PlayerSummary
 import com.talaxy.wowsinsight.data.model.ShipNameLanguage
 import com.talaxy.wowsinsight.data.model.ShipStat
+import com.talaxy.wowsinsight.util.await
 import com.talaxy.wowsinsight.util.runCatchingCancellable
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import okhttp3.Call
-import okhttp3.Callback
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.Response
-import java.io.IOException
 import java.time.ZoneId
-import kotlin.coroutines.resume
 
 /** A user-facing failure of the Yuyuko API. */
 sealed class ApiException(message: String? = null) : Exception(message) {
@@ -41,6 +34,31 @@ interface YuyukoApi {
     suspend fun accountOverview(accountId: Long, server: GameServer): AccountOverview
     suspend fun recentDays(accountId: Long, server: GameServer): List<DailyStats>
     suspend fun shipStats(accountId: Long, server: GameServer): List<ShipStat>
+
+    /**
+     * `account/ship/info`: the light per-ship request of the arena page.
+     *
+     * `null` means the account never played this ship (envelope `code 404` or
+     * HTTP 404), which is not an error.
+     */
+    suspend fun shipInfo(
+        accountId: Long,
+        shipId: Long,
+        server: GameServer,
+    ): YuyukoShipInfoData?
+
+    /** `encyclopedia/ship/info`; `null` when the answer cannot be read. */
+    suspend fun encyclopediaShip(shipId: Long): YuyukoShipMeta?
+
+    /**
+     * Resolves the account behind an in-battle nickname with an exact-name search
+     * (`one = true` on every realm).
+     *
+     * Prefers the result whose name equals [nickname] ignoring case, else the
+     * first one. `null` means "not found": no result, HTTP / envelope 404 / 405,
+     * the China realm's `code 540`, or a name the search cannot take.
+     */
+    suspend fun arenaAccount(nickname: String, server: GameServer): Long?
 }
 
 /**
@@ -59,23 +77,35 @@ class DefaultYuyukoApi(
         query: String,
         server: GameServer,
     ): List<PlayerSummary> {
-        val body = json.encodeToString(
-            YuyukoSearchRequest(
-                userName = query,
-                one = server.usesExactSearch,
-                limit = SEARCH_LIMIT,
-            ),
-        )
-        val users: List<YuyukoSearchUser> = try {
+        return searchUsers(query, server, one = server.usesExactSearch, limit = SEARCH_LIMIT)
+            .map { PlayerSummary(it.accountId, it.userName) }
+    }
+
+    override suspend fun arenaAccount(nickname: String, server: GameServer): Long? {
+        val name = nickname.trim()
+        if (name.length !in ARENA_NAME_LENGTH) return null
+        val users = searchUsers(name, server, one = true, limit = ARENA_SEARCH_LIMIT)
+        val match = users.firstOrNull { it.userName.equals(name, ignoreCase = true) }
+            ?: users.firstOrNull()
+        return match?.accountId
+    }
+
+    private suspend fun searchUsers(
+        userName: String,
+        server: GameServer,
+        one: Boolean,
+        limit: Int,
+    ): List<YuyukoSearchUser> {
+        val body = json.encodeToString(YuyukoSearchRequest(userName = userName, one = one, limit = limit))
+        return try {
             post(path = "public/wows/account/search/${server.apiValue}/user", body = body)
         } catch (_: ApiException.NotFound) {
-            return emptyList()
+            emptyList()
         } catch (error: ApiException.Api) {
             // The China realm reports a partial nickname as a 540 envelope.
             if (server.usesExactSearch && error.code == 540) return emptyList()
             throw error
         }
-        return users.map { PlayerSummary(it.accountId, it.userName) }
     }
 
     override suspend fun accountOverview(
@@ -123,15 +153,37 @@ class DefaultYuyukoApi(
         val language = ShipNameLanguage.current()
         return data.shipInfo.orEmpty().mapNotNull { entry ->
             val meta = entry.shipInfo ?: return@mapNotNull null
+            val shipId = meta.shipId ?: return@mapNotNull null
             ShipStat(
-                ship = meta.toShipInfo(language = language, server = server),
+                ship = meta.toShipInfo(language, server, fallbackShipId = shipId),
                 modes = entry.typeInfo?.toModeStats().orEmpty(),
             )
         }
     }
 
-    // --- Transport ---
+    override suspend fun shipInfo(
+        accountId: Long,
+        shipId: Long,
+        server: GameServer,
+    ): YuyukoShipInfoData? = try {
+        get(
+            path = "public/wows/account/ship/info",
+            query = accountQuery(accountId, server) + ("shipId" to shipId.toString()),
+        )
+    } catch (_: ApiException.NotFound) {
+        // The account never played this ship; the row shows "no stats".
+        null
+    }
 
+    override suspend fun encyclopediaShip(shipId: Long): YuyukoShipMeta? =
+        runCatchingCancellable<YuyukoShipMeta> {
+            get(
+                path = "public/wows/encyclopedia/ship/info",
+                query = listOf("shipId" to shipId.toString()),
+            )
+        }.getOrNull()?.takeIf { it.hasName }
+
+    // --- Transport ---
     private suspend inline fun <reified T> get(
         path: String,
         query: List<Pair<String, String>> = emptyList(),
@@ -158,8 +210,8 @@ class DefaultYuyukoApi(
             .header("Yuyuko-Client-Type", CLIENT_TYPE)
     }
 
-    private suspend inline fun <reified T> request(httpRequest: Request): T = withContext(Dispatchers.IO) {
-        val response = execute(httpRequest)
+    private suspend inline fun <reified T> request(httpRequest: Request): T {
+        val response = client.await(httpRequest) { ApiException.Network(it.message) }
         if (response.status == 404 || response.status == 405) throw ApiException.NotFound
 
         val isSuccessful = response.status in 200..299
@@ -173,45 +225,8 @@ class DefaultYuyukoApi(
         if (envelope.code == 404 || envelope.code == 405) throw ApiException.NotFound
         if (envelope.code != 200) throw ApiException.Api(envelope.code, envelope.message)
         if (!isSuccessful) throw ApiException.Http(response.status)
-        envelope.data ?: throw ApiException.MissingData
+        return envelope.data ?: throw ApiException.MissingData
     }
-
-    private suspend fun execute(request: Request): HttpResponse =
-        suspendCancellableCoroutine { continuation ->
-            val call = client.newCall(request)
-            continuation.invokeOnCancellation { call.cancel() }
-            call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    if (continuation.isCancelled) return
-                    continuation.resumeWith(Result.failure(ApiException.Network(e.message)))
-                }
-
-                override fun onResponse(call: Call, response: Response) {
-                    val result = try {
-                        response.use {
-                            HttpResponse(
-                                status = it.code,
-                                body = it.body?.string().orEmpty(),
-                            )
-                        }
-                    } catch (error: Exception) {
-                        if (!continuation.isCancelled) {
-                            continuation.resumeWith(
-                                Result.failure(ApiException.Network(error.message)),
-                            )
-                        }
-                        return
-                    }
-                    if (continuation.isCancelled) return
-                    continuation.resume(result)
-                }
-            })
-        }
-
-    private data class HttpResponse(
-        val status: Int,
-        val body: String,
-    )
 
     private fun accountQuery(accountId: Long, server: GameServer): List<Pair<String, String>> =
         listOf(
@@ -223,6 +238,8 @@ class DefaultYuyukoApi(
         const val BASE_URL = "https://v3-api.wows.shinoaki.com"
         const val CLIENT_TYPE = "APP;WoWsInsight;1.0"
         const val SEARCH_LIMIT = 25
+        const val ARENA_SEARCH_LIMIT = 5
+        val ARENA_NAME_LENGTH = 2..50
         val JSON_MEDIA_TYPE = "application/json".toMediaType()
     }
 }

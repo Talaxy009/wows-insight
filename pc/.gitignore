@@ -1,0 +1,7 @@
+# Cargo 构建产物
+/target/
+
+# 运行时产物（正常在用户配置目录里；万一在仓库里跑过，不要提交）
+config.json
+*.wowsinsight-tmp
+*.bak

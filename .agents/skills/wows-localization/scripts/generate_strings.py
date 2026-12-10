@@ -46,6 +46,13 @@ EXTRA = {
         "ja": "閉じる",
         "ko": "닫기",
     },
+    "common_more": {
+        "en": "More options",
+        "zh-Hans": "更多选项",
+        "zh-Hant": "更多選項",
+        "ja": "その他のオプション",
+        "ko": "옵션 더보기",
+    },
     "player_charts_trend_a11y": {
         "en": "%1$s from %2$s to %3$s, latest %4$s.",
         "zh-Hans": "%2$s 至 %3$s 的%1$s，最新为 %4$s。",

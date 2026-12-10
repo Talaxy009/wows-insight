@@ -5,6 +5,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object SearchRoute
 
+/** The second top-level destination: the live battle roster. */
+@Serializable
+data object ArenaRoute
+
 @Serializable
 data class PlayerRoute(
     val accountId: Long,

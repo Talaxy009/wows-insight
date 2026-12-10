@@ -4,8 +4,27 @@ struct RootView: View {
     @State private var favorites = FavoritesStore()
 
     var body: some View {
-        SearchView()
-            .environment(favorites)
+        TabView {
+            Tab(L10n.Tab.search, systemImage: "magnifyingglass") {
+                SearchView()
+            }
+
+            Tab(L10n.Tab.arena, systemImage: "person.2") {
+                ArenaView()
+            }
+        }
+        .environment(favorites)
+    }
+}
+
+extension View {
+    /// Hides the root tab bar while a secondary page is on screen, so the
+    /// pushed page gets the full height; popping back shows it again.
+    ///
+    /// The tab bar belongs to `RootView`'s `TabView`; every page pushed inside
+    /// one of its `NavigationStack`s must opt out of it.
+    func hidesRootTabBar() -> some View {
+        toolbar(.hidden, for: .tabBar)
     }
 }
 

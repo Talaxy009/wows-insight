@@ -1,0 +1,43 @@
+[package]
+name = "wows-insight-bridge"
+version = "0.1.0"
+edition = "2021"
+description = "WoWs Insight 对局 bridge：只读 tempArenaInfo.json 并原样转发给手机端"
+license = "MIT"
+publish = false
+
+[lib]
+name = "wows_insight_bridge"
+path = "src/lib.rs"
+
+[[bin]]
+name = "wows-insight-bridge"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+gethostname = "1.1.0"
+getrandom = "0.4"
+if-addrs = "0.15"
+mdns-sd = { version = "0.22", default-features = false }
+notify = "9"
+serde = { version = "1", features = ["derive"] }
+# raw_value：快照里的 arena 必须是 tempArenaInfo.json 的原文，不能重新序列化。
+serde_json = { version = "1", features = ["raw_value"] }
+tokio = { version = "1", default-features = false, features = ["rt", "net", "time", "sync", "signal"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp"] }
+winreg = "0.56"
+
+[dev-dependencies]
+# 测试用：`macros` 给 `#[tokio::test]`，其余与运行时依赖一致（dev 依赖不会进产物）。
+tokio = { version = "1", default-features = false, features = ["rt", "net", "time", "sync", "macros", "io-util"] }
+
+# 轻量原则：体积优先（见 README「构建」）。
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

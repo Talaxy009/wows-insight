@@ -1,6 +1,5 @@
 package com.talaxy.wowsinsight.data.remote
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** Every Yuyuko endpoint answers with this envelope. */
@@ -56,6 +55,10 @@ data class YuyukoClanInfo(
                 else -> null
             }
         }
+
+    /** "[TAG]" alone, for places too narrow for the full name (the arena roster); `null` without a tag. */
+    val displayTag: String?
+        get() = tag?.trim()?.takeIf { it.isNotEmpty() }?.let { "[$it]" }
 }
 
 @Serializable
@@ -87,6 +90,30 @@ data class YuyukoShipListData(
     val shipInfo: List<YuyukoShipEntry>? = null,
 )
 
+/** `account/ship/info`: one ship of one account, the light request the arena page fills its rows with. */
+@Serializable
+data class YuyukoShipInfoData(
+    val userInfo: YuyukoUserDetail? = null,
+    val shipInfo: YuyukoShipMeta? = null,
+    val typeInfo: Map<String, YuyukoShipTypeInfo>? = null,
+)
+
+/**
+ * One battle type of `account/ship/info`.
+ *
+ * [battle] is optional in the API: absent means "unknown", which is treated
+ * like `true` so a payload that simply omits it still shows its stats.
+ */
+@Serializable
+data class YuyukoShipTypeInfo(
+    val battle: Boolean? = null,
+    val prInfo: YuyukoRating? = null,
+    val battleInfo: YuyukoStatsBlock? = null,
+    val shipInfo: YuyukoStatsBlock? = null,
+) {
+    val stats: YuyukoStatsBlock? get() = battleInfo ?: shipInfo
+}
+
 @Serializable
 data class YuyukoShipEntry(
     val shipInfo: YuyukoShipMeta? = null,
@@ -95,7 +122,8 @@ data class YuyukoShipEntry(
 
 @Serializable
 data class YuyukoShipMeta(
-    val shipId: Long,
+    /** Optional like every DTO field; callers pass the ID they asked for. */
+    val shipId: Long? = null,
     val nameCn: String? = null,
     val nameCn360: String? = null,
     val nameEnglish: String? = null,
@@ -103,7 +131,10 @@ data class YuyukoShipMeta(
     val shipType: String? = null,
     val country: String? = null,
     val imgSmall: String? = null,
-)
+) {
+    /** `false` for an object that names no ship, so callers can tell a ship record from anything else. */
+    val hasName: Boolean get() = nameCn != null || nameCn360 != null || nameEnglish != null
+}
 
 @Serializable
 data class YuyukoRating(

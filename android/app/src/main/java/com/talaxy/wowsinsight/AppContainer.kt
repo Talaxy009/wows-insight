@@ -1,12 +1,21 @@
 package com.talaxy.wowsinsight
 
 import android.content.Context
+import com.talaxy.wowsinsight.data.bridge.BridgeApi
+import com.talaxy.wowsinsight.data.bridge.BridgeDiscovery
+import com.talaxy.wowsinsight.data.bridge.DataStorePairingStore
+import com.talaxy.wowsinsight.data.bridge.DefaultBridgeApi
+import com.talaxy.wowsinsight.data.bridge.NsdBridgeDiscovery
+import com.talaxy.wowsinsight.data.bridge.PairingStore
+import com.talaxy.wowsinsight.data.bridge.arenaDataStore
 import com.talaxy.wowsinsight.data.favorites.DataStoreFavoritesRepository
 import com.talaxy.wowsinsight.data.favorites.FavoritesFileService
 import com.talaxy.wowsinsight.data.favorites.FavoritesRepository
 import com.talaxy.wowsinsight.data.favorites.favoritesDataStore
 import com.talaxy.wowsinsight.data.remote.DefaultYuyukoApi
 import com.talaxy.wowsinsight.data.remote.YuyukoApi
+import com.talaxy.wowsinsight.data.repository.ArenaRepository
+import com.talaxy.wowsinsight.data.repository.DefaultArenaRepository
 import com.talaxy.wowsinsight.data.repository.DefaultPlayerRepository
 import com.talaxy.wowsinsight.data.repository.PlayerRepository
 import kotlinx.serialization.json.Json
@@ -51,6 +60,17 @@ class AppContainer(context: Context) {
         contentResolver = applicationContext.contentResolver,
         json = json,
     )
+
+    val bridgeApi: BridgeApi = DefaultBridgeApi(okHttpClient, json)
+    val bridgeDiscovery: BridgeDiscovery = NsdBridgeDiscovery(applicationContext)
+
+    /** The paired PC lives in its own DataStore, never in the favorites key. */
+    val pairingStore: PairingStore = DataStorePairingStore(
+        dataStore = applicationContext.arenaDataStore,
+        json = json,
+    )
+
+    val arenaRepository: ArenaRepository = DefaultArenaRepository(bridgeApi, api)
 
     private companion object {
         // A cold player makes the service fetch from Wargaming, which takes

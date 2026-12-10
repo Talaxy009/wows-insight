@@ -74,6 +74,7 @@ struct PlayerView: View {
                 // The API nickname is authoritative; keep favorites in sync.
                 favorites.updateNickname(of: currentPlayer, server: server)
             }
+            .hidesRootTabBar()
     }
 
     @ViewBuilder

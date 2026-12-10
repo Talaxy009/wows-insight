@@ -39,6 +39,13 @@ enum L10n {
     enum Common {
         static var done: String { L10n.text("common.done") }
         static var retry: String { L10n.text("common.retry") }
+        static var cancel: String { L10n.text("common.cancel") }
+    }
+
+    /// Labels of the bottom tab bar.
+    enum Tab {
+        static var search: String { L10n.text("tab.search") }
+        static var arena: String { L10n.text("tab.arena") }
     }
 
     enum Server {
@@ -307,6 +314,96 @@ enum L10n {
         static var yuyukoSubtitle: String { L10n.text("about.yuyuko.subtitle") }
         static var disclaimer: String { L10n.text("about.disclaimer") }
         static var developer: String { L10n.text("about.developer") }
+    }
+
+    // MARK: - Arena
+
+    /// The live battle page fed by the PC bridge. The protocol and the field
+    /// assumptions of `tempArenaInfo.json` are described in
+    /// `.agents/skills/wows-arena-bridge/SKILL.md`.
+    enum Arena {
+        /// Navigation title; the same word as the tab label.
+        static var title: String { L10n.text("tab.arena") }
+        /// Primary button of the unpaired state and title of the pairing sheet.
+        static var connect: String { L10n.text("arena.connect") }
+
+        enum Unpaired {
+            static var title: String { L10n.text("arena.unpaired.title") }
+            static var message: String { L10n.text("arena.unpaired.message") }
+            static var download: String { L10n.text("arena.unpaired.download") }
+        }
+
+        enum State {
+            static var connecting: String { L10n.text("arena.state.connecting") }
+            static var connected: String { L10n.text("arena.state.connected") }
+            static var waiting: String { L10n.text("arena.state.waiting") }
+            static var waitingMessage: String { L10n.text("arena.state.waiting.message") }
+            static var disconnected: String { L10n.text("arena.state.disconnected") }
+            static var disconnectedMessage: String { L10n.text("arena.state.disconnected.message") }
+        }
+
+        enum Pair {
+            static var discovered: String { L10n.text("arena.pair.discovered") }
+            static var searching: String { L10n.text("arena.pair.searching") }
+            static var none: String { L10n.text("arena.pair.none") }
+            static var manual: String { L10n.text("arena.pair.manual") }
+            static var host: String { L10n.text("arena.pair.host") }
+            static var port: String { L10n.text("arena.pair.port") }
+            static var token: String { L10n.text("arena.pair.token") }
+            static var submit: String { L10n.text("arena.pair.submit") }
+            static var errorHost: String { L10n.text("arena.pair.error.host") }
+            static var errorPort: String { L10n.text("arena.pair.error.port") }
+            static var errorToken: String { L10n.text("arena.pair.error.token") }
+            static var errorUnauthorized: String { L10n.text("arena.pair.error.unauthorized") }
+            static var errorUnreachable: String { L10n.text("arena.pair.error.unreachable") }
+            static var errorProtocol: String { L10n.text("arena.pair.error.protocol") }
+            static var errorRateLimited: String { L10n.text("arena.pair.error.rateLimited") }
+        }
+
+        enum Summary {
+            static var map: String { L10n.text("arena.summary.map") }
+            static var mode: String { L10n.text("arena.summary.mode") }
+            static var started: String { L10n.text("arena.summary.started") }
+            static var previous: String { L10n.text("arena.summary.previous") }
+            static var previousMessage: String { L10n.text("arena.summary.previous.message") }
+            static var statsNote: String { L10n.text("arena.summary.statsNote") }
+        }
+
+        enum Section {
+            static var allies: String { L10n.text("arena.section.allies") }
+            static var enemies: String { L10n.text("arena.section.enemies") }
+        }
+
+        enum Row {
+            static var loading: String { L10n.text("arena.row.loading") }
+            static var noStats: String { L10n.text("arena.row.noStats") }
+            static var hidden: String { L10n.text("arena.row.hidden") }
+            static var bot: String { L10n.text("arena.row.bot") }
+            static var failed: String { L10n.text("arena.row.failed") }
+            static var shipRating: String { L10n.text("arena.row.shipRating") }
+            static var playerRating: String { L10n.text("arena.row.playerRating") }
+
+            /// Assistive summary of a row: ship name, nickname, rating, win
+            /// rate and battle count.
+            static func accessibility(
+                ship: String,
+                nickname: String,
+                rating: String,
+                winRate: String,
+                battles: String
+            ) -> String {
+                L10n.format("arena.row.a11y", ship, nickname, rating, winRate, battles)
+            }
+        }
+
+        enum Menu {
+            static var reconnect: String { L10n.text("arena.menu.reconnect") }
+            static var forget: String { L10n.text("arena.menu.forget") }
+            static var server: String { L10n.text("arena.menu.server") }
+        }
+
+        static var serverPrompt: String { L10n.text("arena.server.prompt") }
+        static var disclaimer: String { L10n.text("arena.disclaimer") }
     }
 
     // MARK: - Errors

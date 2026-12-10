@@ -1,6 +1,7 @@
 name: Release
 
-# 手动触发：打包已签名的 Android APK 与未签名的 iOS IPA，并发布到同一个 GitHub Release。
+# 手动触发：打包已签名的 Android APK、未签名的 iOS IPA 与 Windows 端的对局 bridge，
+# 并发布到同一个 GitHub Release。
 # 版本号取输入的 version；留空时使用仓库根目录 version.xcconfig 的 VERSION_NAME，
 # 两个平台的 versionName / MARKETING_VERSION 都来自这一份共享文件。
 
@@ -68,7 +69,7 @@ jobs:
             echo ""
             echo "- 版本：\`${version}\`"
             echo "- 提交：\`${GITHUB_SHA}\`"
-            echo "- 产物：iOS IPA（未签名）+ Android APK（已签名）"
+            echo "- 产物：iOS IPA（未签名）+ Android APK（已签名）+ Windows bridge exe"
           } >> "$GITHUB_STEP_SUMMARY"
 
   ios:
@@ -202,9 +203,56 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  windows:
+    name: Build Windows bridge
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: pc
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            pc/target
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: ${{ runner.os }}-cargo-${{ hashFiles('pc/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Build bridge
+        # 单文件 exe：pc/.cargo/config.toml 里已经给 MSVC 目标加了 +crt-static，
+        # 产物不依赖 VC 运行库，也不需要管理员权限。
+        run: cargo build --release --locked
+
+      - name: Collect bridge executable
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ../build
+          cp target/release/wows-insight-bridge.exe "../build/WoWsInsight-Bridge-${VERSION}.exe"
+
+      - name: Upload bridge artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-bridge
+          path: build/WoWsInsight-Bridge-*.exe
+          if-no-files-found: error
+          retention-days: 14
+
   publish:
     name: Publish GitHub release
-    needs: [version, ios, android]
+    needs: [version, ios, android, windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -232,6 +280,7 @@ jobs:
           gh release create "${TAG}" \
             "dist/WoWsInsight-${VERSION}.ipa" \
             "dist/WoWsInsight-${VERSION}.apk" \
+            "dist/WoWsInsight-Bridge-${VERSION}.exe" \
             --target "${GITHUB_SHA}" \
             --title "WoWs Insight ${VERSION}" \
             --notes-file .github/release-notes.md \

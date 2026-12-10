@@ -96,7 +96,9 @@ internal fun Map<String, Map<String, YuyukoModeSummary>>.toCategories(
 internal fun YuyukoShipMeta.toShipInfo(
     language: ShipNameLanguage,
     server: GameServer,
+    fallbackShipId: Long,
 ): ShipInfo {
+    val shipId = shipId ?: fallbackShipId
     fun first(candidates: List<String?>): String? =
         candidates.firstOrNull { !it.isNullOrBlank() }
 
@@ -115,6 +117,16 @@ internal fun YuyukoShipMeta.toShipInfo(
         type = shipType.orEmpty(),
         nation = ShipNation.fromApi(country),
         imageUrl = imgSmall?.takeIf { it.isNotBlank() },
+    )
+}
+
+/** The stats of one battle type of `account/ship/info`; `null` without a block. */
+internal fun YuyukoShipTypeInfo.toModeStats(): ModeStats? {
+    val block = stats ?: return null
+    return ModeStats(
+        stats = block.toBattleStats(),
+        rating = prInfo?.toPlayerRating() ?: PlayerRating.Unknown,
+        lastBattleTime = block.lastBattleTime,
     )
 }
 

@@ -24,19 +24,21 @@ android/
 ├── AGENTS.md
 ├── app/src/main/java/com/talaxy/wowsinsight/
 │   ├── AppContainer.kt / MainActivity.kt / WoWsInsightApplication.kt
-│   ├── util/              // runCatchingCancellable 等与层无关的小工具
+│   ├── util/              // runCatchingCancellable、容错 JSON 读取、HTTP 挂起等与层无关的小工具
 │   ├── data/
-│   │   ├── model/         // 领域模型、64 位 ID、评分档位、收藏模型
+│   │   ├── model/         // 领域模型、64 位 ID、评分档位、收藏模型、对局名单
 │   │   ├── remote/        // OkHttp 客户端、DTO 与映射
-│   │   ├── repository/    // 并发加载玩家报告
+│   │   ├── bridge/        // PC 对局 bridge：长轮询、tempArenaInfo 解码、明文守卫、mDNS、配对存储
+│   │   ├── repository/    // 并发加载玩家报告 / 对局页的两层请求
 │   │   └── favorites/     // DataStore 与 SAF 导入导出
 │   └── ui/
 │       ├── search/        // 首页与防抖搜索
 │       ├── player/        // 玩家页、图表、评分说明
 │       ├── ship/          // 单舰详情
 │       ├── about/         // 关于页
+│       ├── arena/         // 对局页：ViewModel / 名单 / 配对底部面板
 │       ├── components/    // 卡片、统计格子、Canvas 图表
-│       ├── navigation/    // 类型安全路由与 NavHost
+│       ├── navigation/    // 类型安全路由、NavHost 与底部导航栏
 │       ├── theme/         // Material 3 颜色与字体
 │       └── util/          // 格式化、UiText、无障碍标签
 ├── app/src/debug/         // 仅 Debug 的图表预览 Activity
@@ -62,8 +64,16 @@ android/
 - **错误**：`ApiException` 区分 HTTP / 信封 code / 网络 / 解码；UI 把异常转成 `UiText`
   后显示，`UiText` 用字符串资源 id，不要在 ViewModel 里拼死字符串。
 - **导航**：`ui/navigation/Routes.kt` 使用 `@Serializable` 类型安全路由（`SearchRoute` /
-  `PlayerRoute` / `ShipRoute` / `AboutRoute`），新增页面时同时加 route 和 `WoWsInsightApp` 的
-  composable。
+  `ArenaRoute` / `PlayerRoute` / `ShipRoute` / `AboutRoute`），新增页面时同时加 route 和
+  `WoWsInsightApp` 的 composable。
+- **底部导航栏**：`WoWsInsightApp` 外层是唯一的 `Scaffold(bottomBar = NavigationBar)`，
+  **只在两个顶层目的地（查询 `SearchRoute` / 对局 `ArenaRoute`）显示**；进入玩家页 / 单舰页 /
+  关于页时隐藏（用 `NavDestination.hasRoute<T>()` 判断当前目的地）。切标签用
+  `popUpTo(graph.findStartDestination().id) { saveState = true }` + `launchSingleTop` +
+  `restoreState`，各自的后退栈与滚动位置都保留。外层 `Scaffold` 的
+  `contentWindowInsets = WindowInsets(0, 0, 0, 0)`（各屏已有自己的 `Scaffold`，窗口 insets 归内层），
+  `NavHost` 用 `Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)`，这样底部栏的高度
+  只算一次、内层 `Scaffold` 不会再叠一遍导航栏 inset。
 - **Material 3**：界面按 Material 3 和 Android 指南实现（下拉刷新、edge-to-edge、
   TalkBack 操作等），不要为了「和 iOS 一样」复制 iOS 布局。颜色 / 字体走 `ui/theme`，
   不要散落硬编码色值。例外是卡片头部的次要控件（图表卡的评分 / 胜率、舰种 / 等级切换）：
@@ -120,7 +130,8 @@ android/
 - 伤害、经验、潜在伤害、侦查伤害、最高记录等总量用 `Long`；单场次数可以保持 `Int`。
 - DTO 字段全部可空，缺失时归一化成 0 / `unknown`；任何缺失都不能让页面崩溃。
 - 信封 `code == 200` 才算成功；HTTP 404 / 405 与信封 404 / 405 统一为 `ApiException.NotFound`。
-- 国服搜索（`server.usesExactSearch`）收到 `code 540` 时当作空结果，不弹错误。
+- 精确搜索（`one = true`：国服的搜索页，以及对局页在所有区服的昵称解析）收到 `code 540` 时当作
+  空结果，不弹错误。
 - 平局由 `battles - wins - losses` 推出；命中率直接用 `ratioMain`。
 - 玩家评分取 `battleTypeInfo[code].prInfo.value`，战舰评分取 `typeInfo[code].prInfo.value`，
   跟随当前战斗类型；顶层 `prInfo` 是「全部模式」口径，不使用。`prInfo.code == 0` 表示
@@ -128,7 +139,8 @@ android/
 - `recentDays` 是尽力而为：任何失败都返回空列表，玩家页照常显示，只是没有趋势卡。
 - Yuyuko 首次查询某个玩家要回源 Wargaming，约 6–8 秒；OkHttp 超时 30 秒，命中缓存后
   0.3–0.6 秒。
-- 不做离线缓存；收藏是唯一持久化的用户数据。
+- 不做离线缓存；本机持久化的用户数据只有收藏，以及对局页已配对 PC 的连接信息（后者不进收藏
+  导出文件）。
 
 ## 收藏
 
@@ -137,6 +149,76 @@ android/
 - 无障碍的「上移 / 下移」走 `moveBy`，和拖动共用同一套顺序逻辑。
 - 格式与导入语义见根 [AGENTS.md](../AGENTS.md#收藏文件)，改动清单见
   [`wows-favorites-archive`](../.agents/skills/wows-favorites-archive/SKILL.md)。
+
+## 对局页（PC bridge）
+
+协议 v1、`tempArenaInfo.json` 的解码约定、数据流与验证状态见
+[`wows-arena-bridge`](../.agents/skills/wows-arena-bridge/SKILL.md)；接口口径见
+[`wows-yuyuko-api`](../.agents/skills/wows-yuyuko-api/SKILL.md#对局页的两层请求)。这里只记 Android
+的实现要点：
+
+- **落点**：`data/bridge/`（`BridgeApi` + `DefaultBridgeApi`、`ArenaDto` / `ArenaMappers`、
+  `CleartextGuard`、`BridgeDiscovery`、`PairingStore`）、`data/model/Arena.kt`（领域模型 +
+  `arenaIdentity` + `ArenaRules` + `ArenaModes`）、`data/repository/ArenaRepository.kt`、
+  `ui/arena/`（`ArenaViewModel` / `ArenaScreen` / `PairingSheet`）。全部接口化，测试用 fake。
+- **解码容错**：快照信封用 kotlinx.serialization（字段全可空、未知字段忽略）；`arena`（游戏原文）
+  保留为 `JsonElement`，由 `util/JsonLenient.kt` 的容错读取器逐字段解析——一行类型不对只丢那一行，
+  不会丢整份名单。ID 一律 `Long`；`vehicles` 不是数组、`arena` 不是对象都按「无对局」处理。
+- **状态机**：`未配对 → 连接中 → 已连接·等待对局 → 对局中 → 连接中断`。长轮询循环用
+  `runCatchingCancellable`，失败后指数退避 1 / 2 / 4 / 8 / 16 秒（上限 30 秒，`arenaBackoffMillis`），
+  成功一次即重置；**取消不算错误**（`CancellationException` 直接向上抛，不改状态、不弹对话框）。
+  `204` 立刻重发；`401` = 密钥已失效，删除配对并回到「未配对」（不再重试，否则会一直消耗桥的失败
+  额度）；其它失败（含 `429` 限速）走同一条退避路径，界面只显示「连接中断」+ 重试。
+- **账号 ID 来自昵称**：真实 `tempArenaInfo.json` 的 `vehicles[].id` 是局内实体 ID（9 位、任何
+  服务器都查不到），不是账号 ID，所以 `ArenaParticipant` 只把它存成 `entityId`（对局指纹 / 行标识），
+  永远不当 `accountId` 发给接口。账号 ID 用 `YuyukoApi.arenaAccount(nickname, server)` 从昵称解析：
+  `POST account/search/{server}/user`，`one = true`（所有服务器都精确）、`limit = 5`，优先取
+  `userName` 忽略大小写相等的结果，否则取第一个；无结果 / 404 / 405 / `540` 都是「找不到」
+  （`null`），昵称不足 2 或超过 50 个字符不发请求，取消向上抛。`ArenaRow.accountId` 为 `Long?`，
+  解析完成前为 `null`，此时行不可点击。可查询 = `shipId >= 1000 && entityId > 0 && 昵称非空`。
+- **并发与分层**：第一层按 `(昵称, shipId)` 一个任务：先解析账号（`AccountResolver`：每局按昵称
+  缓存，含「找不到」和失败，同名并发只搜一次），再发 `account/ship/info`；并发上限 6。解析不到时两个
+  单元格都是「无战绩」，解析失败则都是「查询失败」，且不再请求。第二层 `account/user/info2` 并发上限
+  3，**第一层 `joinAll()` 之后才发**，对象是已解析出的不同账号。中间夹一次百科回退（只补第一层没给出
+  舰名的 `shipId`）。取数口径由 `ArenaModes.queryMode(matchGroup)` 决定（排位 → `RANK_SOLO`，
+  其余 → `PVP`）。
+- **隐藏战绩**：`ArenaRepository` 把 `401` / `403` / `541` 都映射成「隐藏战绩」单元格，而不是
+  「查询失败」。
+- **去重**：`ArenaRoster.shipQueries()`（`distinct` + 过滤人机）按 `(昵称, shipId)` 去重，昵称按
+  `AccountResolver` 去重，第二层按账号 ID 去重，百科按 `shipId` 去重；对局标识变化（或区服变化）时
+  取消 `rosterJob`（未完成的请求随之取消）并重建，去重表自然清空。
+- **渐进渲染**：`loadRoster` 先用文件里已有的昵称渲染全部行（战绩 / 舰名占位），之后每个响应
+  回来就 `_uiState.update` 原位替换对应行——**不要等全部返回再渲染**（与玩家页「一次成型」不同）。
+  行的两个单元格（本舰 / 玩家整体）互相独立：人机 / 隐藏战绩 / 查询失败 / 无战绩各有行内文案。
+- **联合作战隐藏敌方**：`ArenaModes.hidesEnemyTeam(mode)` 为真时，`ArenaScreen` 不渲染敌方标题与行，
+  `ArenaViewModel` 的 `shipQueries(includeEnemies = false)`、百科回退和第二层都跳过敌方行。`rows` 仍
+  保留这些行（文件里有），只是不显示、不发请求。
+- **行内布局（与 iOS 对齐）**：等级在左，右侧三行——舰名 + 本舰评分、昵称 + 公会缩写 `[TAG]` + 玩家评分、
+  状态行（加载中 /「舰种 · 国籍 · 场次 · 胜率」/ 无战绩 / 隐藏战绩 / 查询失败 / 人机）。评分是档位色
+  数字（没有时 `—`）；公会只显示缩写（`YuyukoClanInfo.displayTag`，玩家页仍用 `displayName` 显示
+  `[TAG] Name`），没有缩写就不显示。
+- **区服**：`bridgeRealm ?: manualRealm`；两者都没有时页面显示「选择区服」提示、行保持渲染态且
+  不发任何请求，由用户在工具栏菜单里选（随配对信息保存，桥之后报了 `realm` 就以桥为准）。
+  区服变化会重新加载名单。
+- **仅前台**：`ArenaScreen` 用 `repeatOnLifecycle(Lifecycle.State.STARTED)` 包住
+  `ArenaViewModel.foregroundSession()`（内部 `awaitCancellation` + `finally { onBackground() }`），
+  进后台即停轮询、回前台立即重连。
+- **屏幕常亮**：`ArenaScreen` 里 `LocalView.current.keepScreenOn = true`（等价于
+  `FLAG_KEEP_SCREEN_ON`），`DisposableEffect` 的 `onDispose` 还原。
+- **明文守卫**：`AndroidManifest.xml` 挂 `res/xml/network_security_config.xml`
+  （`cleartextTrafficPermitted="true"`——Network Security Config 不能按 IP 网段放行，所以真正的限制
+  在代码里）。`CleartextGuard.allowsCleartext(host)` 是可单测的纯函数：只有 RFC 1918 / 链路本地 /
+  IPv6 ULA 字面量和 `.local` 主机名会得到 `http://`，公网 IP 与普通域名一律 `https://`；
+  回环地址**不**放行（bridge 在电脑上，不在手机本机）。配对表单也用它做本地校验。
+- **配对存储**：`Context.arenaDataStore`（`name = "arena"`）+ 键 `arena.paired_pc` 存
+  `PairingInfo` 的 JSON，**独立的 DataStore 文件**，不会混进 `favorites.players`，也不进收藏导出
+  文件；`forget()` 直接删键。mDNS 发现用 `NsdManager` 浏览 `_wowsinsight._tcp.`，TXT 只读 `name`
+  （密钥永不广播）；解析串行化（旧版 `NsdManager` 一次只能解析一个服务）。配对面板只收数字并补
+  前导零（`PairingKey.normalize`）；`withEndpoints` 遇到 401 / 429 / 协议不匹配直接抛出，不换地址重试。
+- **超时**：bridge 的长轮询 `wait = 25` 秒，`DefaultBridgeApi` 每次请求按 `wait` 重建
+  `readTimeout = wait + 10` / `callTimeout = wait + 20`，避免把正常的长轮询掐断。
+- **HTTP 层**：`DefaultBridgeApi` 与 `DefaultYuyukoApi` 共用 `util/Http.kt` 的 `OkHttpClient.await`
+  （挂起到请求结束，协程取消时取消底层 `Call`）。
 
 ## 多语言与字符串资源
 
@@ -153,7 +235,7 @@ cd android
 # Debug APK
 ./gradlew :app:assembleDebug
 
-# 单元测试（当前 42 个）
+# 单元测试
 ./gradlew :app:testDebugUnitTest
 
 # lint（有 error 会失败）
@@ -162,6 +244,22 @@ cd android
 # Release APK（keystore.properties 或环境变量就绪时签名，否则为未签名包）
 ./gradlew :app:assembleRelease
 ```
+
+依赖需要联网时走代理（**不要写进仓库文件**）：
+
+```sh
+./gradlew :app:testDebugUnitTest :app:lintDebug \
+  -Dhttp.proxyHost=mihomo -Dhttp.proxyPort=7890 \
+  -Dhttps.proxyHost=mihomo -Dhttps.proxyPort=7890
+```
+
+对局页的单元测试覆盖：`ArenaDtoTest`（容错解码）、`ArenaMappersTest`（relation 推断 / 分区 / 12 行
+上限 / 人机 / 对局标识 / 上一局）、`ArenaRulesTest`（`matchGroup` → `BattleMode`、联合作战隐藏敌方、
+取数口径（排位 → `RANK_SOLO`，其余 → `PVP`）、按昵称去重）、`CleartextGuardTest`（明文守卫）、
+`PairingStoreTest`（配对存取且不碰 `favorites.players`）、`ArenaViewModelTest`（状态机 / 退避 /
+渐进渲染 / 取消 / 昵称解析与去重 / 实体 ID 不外发 / 联合作战不查询敌方）、
+`YuyukoArenaApiTest`（昵称精确搜索、第一层 404、`541` 隐藏战绩、排位取 `RANK_SOLO`、百科的形状）。
+`ArenaDtoTest` 里有三个用 `../pc/fixtures/real-asia-*.json`（真实抓包）解码的用例。
 
 Windows 用 `gradlew.bat`；Gradle 8.13 需要 JDK 21（不要用 Android Studio 2026.2 自带的 JBR 25 跑 Gradle 8.13）：
 
@@ -207,7 +305,8 @@ secrets、CI 步骤和发布检查清单见 [`wows-release`](../.agents/skills/w
 - minSdk 26；动态取色只在 Android 12+ 生效，低版本走固定配色，不要用新 API 时需要版本判断。
 - 没有数据库：收藏是小 JSON，DataStore 足够；不要为一个页面引入 Room。
 - 没有 Hilt：新增依赖在 `AppContainer` 里显式创建，再通过 ViewModel factory 注入。
-- 不复制 iOS 的视觉细节；两端共享的是数据、评分和收藏文件，不是像素。
+- 不复制 iOS 的视觉细节；两端共享的是数据、评分和收藏文件，不是像素。对局页行内布局是按用户要求
+  对齐 iOS 的例外（见「对局页」一节）。
 - 应用图标源文件是仓库级的 `docs/icon.svg`。改完在仓库根目录运行
   `python .agents/skills/wows-app-icon/scripts/build_adaptive_icon.py` 重新生成
   `drawable/ic_launcher_foreground.xml`，不要手改生成的 vector；关于页用的

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  Partial Info.plist merged with the keys Xcode generates from
+	  GENERATE_INFOPLIST_FILE / INFOPLIST_KEY_*. Only the keys that cannot be
+	  expressed as a build setting live here: an array and a dictionary.
+
+	  NSLocalNetworkUsageDescription is localized in InfoPlist.xcstrings
+	  (InfoPlist.strings per language); the value here is the fallback for
+	  system languages the catalog does not translate, so it repeats the
+	  English text instead of being empty.
+	-->
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_wowsinsight._tcp</string>
+	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>WoWs Insight looks for the bridge app on your local network to show the roster and stats of the battle running on your PC.</string>
+</dict>
+</plist>

@@ -3,8 +3,9 @@
 面向在本仓库工作的开发者 / AI 代理的仓库级说明。用户视角的功能介绍见 [README.md](./README.md)。
 
 本仓库是一个多平台仓库：`ios/` 与 `android/` 是两个功能对齐的原生客户端，共用同一套
-Yuyuko 公共接口、统计口径和收藏文件格式。平台自己的实现约定放在对应目录的 `AGENTS.md`，
-本文只保留两个平台共享的内容。
+Yuyuko 公共接口、统计口径和收藏文件格式；`pc/` 是配套的 Windows 对局 bridge（Rust），手机端
+「对局」页通过它读取电脑上正在进行的对局名单。平台自己的实现约定放在对应目录的 `AGENTS.md`，
+本文只保留各端共享的内容。
 
 ## 先读哪份文档
 
@@ -12,6 +13,7 @@ Yuyuko 公共接口、统计口径和收藏文件格式。平台自己的实现�
 | --- | --- |
 | iOS（Swift / SwiftUI / Xcode / 真机调试） | [ios/AGENTS.md](./ios/AGENTS.md) |
 | Android（Kotlin / Compose / Gradle / 本地化资源） | [android/AGENTS.md](./android/AGENTS.md) |
+| PC 对局 bridge（Rust / Cargo / 协议） | [pc/AGENTS.md](./pc/AGENTS.md)、[wows-arena-bridge](./.agents/skills/wows-arena-bridge/SKILL.md) |
 | 接口口径、评分算法、收藏格式、发布流程 | 本文 |
 | 跨平台多步流程（多语言、应用图标、收藏文件、发布、接口接入） | [.agents/skills/](./.agents/skills/) |
 
@@ -21,10 +23,11 @@ Yuyuko 公共接口、统计口径和收藏文件格式。平台自己的实现�
 .
 ├── ios/                 # iOS 客户端（README.md / AGENTS.md / Xcode 工程）
 ├── android/             # Android 客户端（README.md / AGENTS.md / Gradle 工程）
+├── pc/                  # 对局 bridge（Rust，README.md / AGENTS.md / Cargo 工程）
 ├── docs/icon.svg        # 两个平台共用的应用图标源文件
 ├── version.xcconfig     # 两个平台共用的版本号
-├── .agents/skills/      # 跨平台流程：多语言、应用图标、收藏格式、发布、接口口径
-└── .github/workflows/release.yml  # 手动触发的发布（签名 APK + 未签名 IPA）
+├── .agents/skills/      # 跨平台流程：多语言、应用图标、收藏格式、发布、接口口径、对局 bridge
+└── .github/workflows/release.yml  # 手动触发的发布（签名 APK + 未签名 IPA + bridge exe）
 ```
 
 ## 数据来源
@@ -97,7 +100,25 @@ rating = 700 × nDmg + 300 × nFrags + 150 × nWins   // 0 ~ 9999
 - 国服只支持精确昵称搜索（`one: true`），输入不完整时上游返回 HTTP 400（`code: 540`），
   客户端把它当作「无结果」；其他服务器仍然是 3 字符起的模糊搜索。
 - 服务端只为观察过的账号保留每日记录，少于两天时趋势图不画；每日记录失败不能影响玩家页。
-- 不做离线缓存：评分、舰船名称、图标全部来自服务端，收藏是唯一的本地用户数据。
+- 不做离线缓存：评分、舰船名称、图标全部来自服务端。本机的用户数据只有两样：收藏，以及
+  对局页已配对 PC 的连接信息（主机名 / 地址 / 端口 / 4 位配对密钥 / 手动区服）；后者**不进收藏导出文件**，
+  收藏文件格式不变。
+
+## 对局水表（PC bridge + 对局页）
+
+手机端「对局」页实时查看 PC 上正在进行的对局名单与战绩。协议 v1、`tempArenaInfo.json` 的字段假设、
+客户端规则、联调方法、验证状态与待核实清单都以
+[`wows-arena-bridge`](./.agents/skills/wows-arena-bridge/SKILL.md) 为唯一契约，这里只记跨端的职责边界：
+
+- **职责划分**：PC 端（`pc/`，Rust 单文件 exe）只读游戏自己写出的 `tempArenaInfo.json` 并
+  **原样转发**，不解析对局内容、不查战绩；战绩、评分、舰名、多语言口径全部由手机端维护。
+  范围外：读进程 / 内存、注入、覆盖层、云中转、HTTPS。
+- **传输**：局域网明文 HTTP 长轮询 + `Authorization: Bearer <4 位数字配对密钥>`（密钥 `0000`–`9999`
+  由 PC 端生成、显示在终端并保存；mDNS `_wowsinsight._tcp.local.` 的 TXT 里**不放密钥**）。PC 端只接受
+  私网来源；手机端只对私网 IP / `.local` 主机构造 `http://` 请求。协议变更必须三端同步并提升 `protocol`。
+- **数据**：文件里没有账号 ID 也没有区服——账号按昵称精确搜索得到，区服取桥的 `realm` → 用户手选；
+  战绩分两层请求，接口口径与边界情况见
+  [`wows-yuyuko-api`](./.agents/skills/wows-yuyuko-api/SKILL.md#对局页的两层请求)。
 
 ## 跨平台约定
 
@@ -150,12 +171,13 @@ iOS 的 `Localizable.xcstrings` 是所有用户可见文案的唯一来源，And
 ## 发布
 
 [`release.yml`](./.github/workflows/release.yml) 手动触发（Actions → Release → Run workflow），
-一次构建两个平台并发布到同一个 GitHub Release：
+一次构建 iOS、Android 与 Windows bridge 并发布到同一个 GitHub Release：
 
 - 版本号唯一来源是根目录的 [`version.xcconfig`](./version.xcconfig)（`VERSION_NAME` /
   `VERSION_CODE`），发版只改这一处；workflow 的 `version` 输入可临时覆盖，CI 的构建号用 run number。
-- 产物：`WoWsInsight-<version>.ipa`（**不签名**）和 `WoWsInsight-<version>.apk`（CI 用 repository
-  secrets 里的 keystore **签名**，缺 secrets 时直接失败）。
+- 产物：`WoWsInsight-<version>.ipa`（**不签名**）、`WoWsInsight-<version>.apk`（CI 用 repository
+  secrets 里的 keystore **签名**，缺 secrets 时直接失败）和 `WoWsInsight-Bridge-<version>.exe`
+  （`windows-latest` 上 `cargo build --release --locked`，单文件、不签名）。
 
 版本规则、签名 secrets、权限要求和发布检查清单见
 [`wows-release`](./.agents/skills/wows-release/SKILL.md)；平台细节见 [ios/AGENTS.md](./ios/AGENTS.md#发布)
