@@ -102,7 +102,7 @@ pub async fn run(dir: PathBuf, hub: Arc<Hub>) {
             }
         }
         if let Err(err) = apply_step(&dir, step) {
-            eprintln!("[demo] 写入失败：{err}");
+            crate::ui::error(format!("[demo] 写入失败：{err}"));
         }
         // 写入样本时游戏「在运行」，`GAME_STOPS_AFTER` 之后模拟对局结束。
         let in_battle = matches!(step, Step::Write(_));

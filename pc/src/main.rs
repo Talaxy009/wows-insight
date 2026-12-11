@@ -11,7 +11,7 @@ use std::time::SystemTime;
 use wows_insight_bridge::hostinfo::HostCandidate;
 use wows_insight_bridge::{
     arena, cli, config, demo, engine_config, gamepath, hostinfo, hub::Hub, mdns, process, realm,
-    server, token, watcher, PROTOCOL, VERSION,
+    server, token, ui, watcher, PROTOCOL, VERSION,
 };
 
 /// 运行模式。
@@ -35,9 +35,15 @@ fn main() -> ExitCode {
             println!("{}", cli::version_text());
             return ExitCode::SUCCESS;
         }
-        Ok(cli::Parsed::Run(options)) => options,
+        Ok(cli::Parsed::Run(options)) => {
+            ui::init(options.no_color, options.debug);
+            options
+        }
         Err(err) => {
-            eprintln!("{err}\n\n{}", cli::help_text());
+            ui::init(false, false);
+            ui::error(err.to_string());
+            eprintln!();
+            eprint!("{}", cli::help_text());
             return ExitCode::from(2);
         }
     };
@@ -48,7 +54,7 @@ fn main() -> ExitCode {
     {
         Ok(runtime) => runtime,
         Err(err) => {
-            eprintln!("无法启动运行时：{err}");
+            ui::error(format!("无法启动运行时：{err}"));
             return ExitCode::FAILURE;
         }
     };
@@ -58,20 +64,21 @@ fn main() -> ExitCode {
 async fn run(options: cli::Options) -> ExitCode {
     // 1. 配置与配对密钥。
     let Some(config_path) = config::config_path_from_env() else {
-        eprintln!("无法确定配置目录（Windows 需要 %APPDATA%，其他系统需要 $HOME）。");
+        ui::error("无法确定配置目录（Windows 需要 %APPDATA%，其他系统需要 $HOME）。");
         return ExitCode::FAILURE;
     };
+    ui::debug_line(format!("配置：{}", config_path.display()));
     let mut config = match config::load(&config_path) {
         Ok(config) => config,
         Err(message) => {
-            eprintln!("[bridge] {message}（按空配置继续）");
+            ui::warn(format!("[bridge] {message}（按空配置继续）"));
             config::Config::default()
         }
     };
     let token = match ensure_token(&config_path, &mut config, options.reset_token) {
         Ok(token) => token,
         Err(message) => {
-            eprintln!("[bridge] {message}");
+            ui::error(format!("[bridge] {message}"));
             return ExitCode::FAILURE;
         }
     };
@@ -83,7 +90,7 @@ async fn run(options: cli::Options) -> ExitCode {
     let mode = match resolve_mode(&options, &config_path, &mut config) {
         Ok(mode) => mode,
         Err(message) => {
-            eprintln!("[bridge] {message}");
+            ui::error(format!("[bridge] {message}"));
             return ExitCode::FAILURE;
         }
     };
@@ -108,7 +115,7 @@ async fn run(options: cli::Options) -> ExitCode {
                 if ticks.is_multiple_of(6) {
                     let realm = realm::detect_realm(&dir);
                     if realm != initial_realm {
-                        eprintln!("[bridge] 区服变为 {realm:?}");
+                        ui::debug_line(format!("区服变为 {realm:?}"));
                     }
                     hub.set_realm(realm);
                 }
@@ -128,7 +135,7 @@ async fn run(options: cli::Options) -> ExitCode {
     let watcher_handle = match watcher::start(Arc::clone(&hub), watcher_options) {
         Ok(handle) => handle,
         Err(err) => {
-            eprintln!("[bridge] 启动文件监听失败：{err}");
+            ui::error(format!("[bridge] 启动文件监听失败：{err}"));
             return ExitCode::FAILURE;
         }
     };
@@ -137,12 +144,13 @@ async fn run(options: cli::Options) -> ExitCode {
     let (listener, port) = match server::bind_listener(options.port).await {
         Ok(bound) => bound,
         Err(err) => {
-            eprintln!("[bridge] 无法监听端口：{err}");
+            ui::error(format!("[bridge] 无法监听端口：{err}"));
             return ExitCode::FAILURE;
         }
     };
-    if port != options.port {
-        println!("[bridge] 端口 {} 被占用，改用 {port}。", options.port);
+    // `--port 0` 本来就是让系统分配，不算「被占用」。
+    if options.port != 0 && port != options.port {
+        ui::debug_line(format!("端口 {} 被占用，改用 {port}", options.port));
     }
 
     // 5. demo 写入任务。
@@ -157,21 +165,21 @@ async fn run(options: cli::Options) -> ExitCode {
     } else {
         match mdns::advertise(&name, port) {
             Ok(advertiser) => {
-                println!(
+                ui::debug_line(format!(
                     "mDNS：{}  实例名 {name}（TXT 只有 proto / name，不含密钥）",
                     mdns::SERVICE_TYPE
-                );
+                ));
                 Some(advertiser)
             }
             Err(err) => {
-                eprintln!("[bridge] mDNS 广播失败（不影响手动配对）：{err}");
+                ui::debug_line(format!("mDNS 广播失败（不影响手动配对）：{err}"));
                 None
             }
         }
     };
 
     // 7. 配对信息：地址与 4 位配对密钥。
-    println!("[bridge] 对局文件来源：{}", source.describe());
+    ui::debug_line(format!("对局文件来源：{}", source.describe()));
     print_pairing(
         &name,
         port,
@@ -203,7 +211,7 @@ async fn run(options: cli::Options) -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            eprintln!("[bridge] 服务出错：{err}");
+            ui::error(format!("[bridge] 服务出错：{err}"));
             ExitCode::FAILURE
         }
     }
@@ -221,17 +229,23 @@ fn ensure_token(path: &Path, config: &mut config::Config, reset: bool) -> Result
     config.token = Some(fresh.clone());
     config::save(path, config).map_err(|err| format!("无法保存 {}：{err}", path.display()))?;
     if reset {
-        println!("[bridge] 已重置配对密钥并保存到 {}", path.display());
+        println!(
+            "{}",
+            ui::paint(
+                "[bridge] 已重置配对密钥（已配对的手机需要重新配对）。",
+                ui::Style::Ok
+            )
+        );
     } else if stored.is_some() {
-        println!(
-            "[bridge] 配置里的密钥不是 4 位数字（可能是旧版本的令牌），已重新生成并保存到 {}",
+        ui::debug_line(format!(
+            "配置里的密钥不是 4 位数字（可能是旧版本的令牌），已重新生成并保存到 {}",
             path.display()
-        );
+        ));
     } else {
-        println!(
-            "[bridge] 首次运行：已生成配对密钥并保存到 {}",
+        ui::debug_line(format!(
+            "首次运行：已生成配对密钥并保存到 {}",
             path.display()
-        );
+        ));
     }
     Ok(fresh)
 }
@@ -244,7 +258,7 @@ fn resolve_mode(
 ) -> Result<Mode, String> {
     if options.demo {
         let dir = demo::demo_dir().map_err(|err| format!("无法创建临时目录：{err}"))?;
-        println!("[bridge] demo 模式：样本写在 {}", dir.display());
+        ui::debug_line(format!("demo 模式：样本写在 {}", dir.display()));
         return Ok(Mode::Demo { dir });
     }
     if let Some(path) = &options.arena_file {
@@ -283,12 +297,12 @@ fn resolve_mode(
         gamepath::Resolution::Saved(_) => "已保存配置",
         _ => "自动扫描",
     };
-    println!("[bridge] 游戏目录（{origin}）：{}", dir.display());
+    ui::debug_line(format!("游戏目录（{origin}）：{}", dir.display()));
     if !gamepath::looks_like_game_dir(&dir) {
-        eprintln!(
+        ui::warn(format!(
             "[bridge] 提示：{} 里没有 preferences.xml / game_info.xml / bin+replays，可能不是游戏目录。",
             dir.display()
-        );
+        ));
     }
 
     handle_replay_switch(&dir, options.enable_replay)?;
@@ -301,13 +315,12 @@ fn handle_replay_switch(game_dir: &Path, enable: bool) -> Result<(), String> {
 
     if !enable {
         if setting.needs_hint() {
-            println!("[bridge] 提示：{}。", setting.describe());
-            println!("         tempArenaInfo.json 依赖录像功能；官方文档的做法是在");
-            println!(
-                "         bin\\<版本>\\res\\engine_config.xml 的 </replays> 之前写 <isEnabled>true</isEnabled>，"
-            );
-            println!(
-                "         或退出游戏后用 --enable-replay 自动开启（会先备份 engine_config.xml）。"
+            ui::warn(format!(
+                "[bridge] 提示：{}。\n         录像关闭时游戏不会写出 tempArenaInfo.json；退出游戏后用 --enable-replay 可自动开启。",
+                setting.describe()
+            ));
+            ui::debug_line(
+                "也可以手动在 bin\\<版本>\\res\\engine_config.xml 的 </replays> 之前写 <isEnabled>true</isEnabled>",
             );
         }
         return Ok(());
@@ -336,41 +349,58 @@ fn handle_replay_switch(game_dir: &Path, enable: bool) -> Result<(), String> {
     };
     match engine_config::enable_replay_file(&config, SystemTime::now()) {
         Ok(engine_config::EnableOutcome::AlreadyEnabled) => {
-            println!("[bridge] 录像开关本来就是开的，没有改动任何文件。");
+            println!(
+                "{}",
+                ui::paint(
+                    "[bridge] 录像开关本来就是开的，没有改动任何文件。",
+                    ui::Style::Ok
+                )
+            );
             Ok(())
         }
         Ok(engine_config::EnableOutcome::Changed { backup }) => {
-            println!("[bridge] 已开启录像；原文件备份在 {}", backup.display());
+            println!(
+                "{}",
+                ui::paint(
+                    &format!("[bridge] 已开启录像；原文件备份在 {}", backup.display()),
+                    ui::Style::Ok
+                )
+            );
             Ok(())
         }
         Err(err) => Err(format!("开启录像失败：{err}")),
     }
 }
 
-/// 打印 `preferences.xml` 里的区服字段并把区服写进状态（认不出来时是 `None`）。
+/// 把 `preferences.xml` 里的区服写进状态（认不出来时是 `None`）。
+///
+/// 原始字段只在 `--debug` 时打印（用来收集其他区服的取值）；认不出区服要提示用户，
+/// 因为手机端只能让他手选。
 fn report_realm(game_dir: &Path, hub: &Arc<Hub>) -> Option<String> {
     let detected = realm::detect_realm(game_dir);
     match realm::read_realm_fields(game_dir) {
         Some(fields) => {
             let show =
                 |value: &Option<String>| value.clone().unwrap_or_else(|| "（无）".to_string());
-            println!(
-                "[bridge] preferences.xml：active_server = {}，currentRealm = {}",
+            ui::debug_line(format!(
+                "preferences.xml：active_server = {}，currentRealm = {}",
                 show(&fields.active_server),
                 show(&fields.current_realm)
-            );
+            ));
             match &detected {
-                Some(realm) => println!("         区服：{realm}"),
-                None => println!("         认不出区服，realm 报告为 null（手机端让你手选）。"),
+                Some(realm) => ui::debug_line(format!("区服：{realm}")),
+                None => {
+                    ui::warn("[bridge] 提示：认不出 preferences.xml 里的区服，手机端需要手选一次。")
+                }
             }
         }
-        None => println!("[bridge] 读不到 preferences.xml，realm 报告为 null。"),
+        None => ui::debug_line("读不到 preferences.xml，realm 报告为 null"),
     }
     hub.set_realm(detected.clone());
     detected
 }
 
-/// 打印监听地址与 4 位配对密钥（手机端手动输入它来配对）。
+/// 打印配对信息：手机端要用的 4 位配对密钥与地址。
 fn print_pairing(
     name: &str,
     port: u16,
@@ -385,34 +415,40 @@ fn print_pairing(
         .collect();
 
     println!();
-    println!("== WoWs Insight 对局 bridge {VERSION}（协议 v{PROTOCOL}）==");
+    println!(
+        "{}",
+        ui::paint(
+            &format!("== WoWs Insight 对局 bridge {VERSION}（协议 v{PROTOCOL}）=="),
+            ui::Style::Bold
+        )
+    );
+    println!();
+    println!("配对密钥：{}", ui::paint(key, ui::Style::Key));
     println!("主机名：{name}");
-    println!("监听端口：{port}（绑定 0.0.0.0，只接受私网来源；本机回环也放行）");
     if hosts.is_empty() {
-        println!("没有找到私网 IPv4 地址：手机端可能连不上，请确认电脑和手机在同一个局域网。");
+        println!("地址：没有找到私网 IPv4 地址，请确认电脑和手机在同一个局域网。");
     } else {
-        println!("手机端可尝试的地址（多网卡时逐个试）：");
+        println!("地址：");
         for candidate in hosts {
             println!(
-                "  http://{}:{port}    ({})",
-                candidate.ip, candidate.interface
+                "  {}   ({})",
+                ui::paint(&format!("http://{}:{port}", candidate.ip), ui::Style::Url),
+                candidate.interface
             );
         }
     }
-
     println!();
-    println!("配对密钥：{key}");
-    println!("  手机「对局」页 →「连接电脑」→ 选中这台电脑（或手动填上面的地址和端口），输入这 4 位数字。");
     println!(
-        "  密钥保存在 {}；用 --reset-token 重新生成（已配对的手机需要重新配对）。",
-        config_path.display()
+        "手机「对局」页 →「连接电脑」，选中这台电脑（或手动填上面的地址），输入上面的 4 位密钥。"
     );
-
     if cfg!(windows) {
-        println!();
-        println!("防火墙：首次运行时 Windows 会弹出「允许访问」，请勾选「专用网络」并允许。");
-        println!("        不需要管理员权限，也不要用 netsh。");
+        println!("首次运行时 Windows 会询问是否允许访问网络，勾选「专用网络」并允许。");
     }
-    println!();
-    println!("按 Ctrl+C 退出。");
+    ui::debug_line(format!(
+        "监听 0.0.0.0:{port}（只接受私网来源，本机回环也放行）"
+    ));
+    ui::debug_line(format!(
+        "配对密钥保存在 {}；用 --reset-token 重新生成（已配对的手机需要重新配对）",
+        config_path.display()
+    ));
 }

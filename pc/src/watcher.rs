@@ -19,6 +19,7 @@ use tokio::time::{Instant, MissedTickBehavior};
 use crate::arena::{self, ReadOutcome, ARENA_FILE_NAME};
 use crate::hub::Hub;
 use crate::snapshot::ArenaUpdate;
+use crate::ui;
 
 /// 事件防抖时长。
 pub const DEBOUNCE: Duration = Duration::from_millis(300);
@@ -266,10 +267,10 @@ fn rewatch(
     }
     match watcher.watch(&dir, mode) {
         Ok(()) => {
-            eprintln!("[bridge] 改为监听 {}", dir.display());
+            ui::debug_line(format!("改为监听 {}", dir.display()));
             *watched = Some((dir, mode));
         }
-        Err(err) => eprintln!("[bridge] 监听 {} 失败：{err}", dir.display()),
+        Err(err) => ui::debug_line(format!("监听 {} 失败：{err}", dir.display())),
     }
 }
 
@@ -296,7 +297,8 @@ async fn reload(source: &ArenaSource, hub: &Arc<Hub>) {
             }
             ReadOutcome::Invalid(reason) => {
                 if attempt >= RETRY_DELAYS.len() {
-                    eprintln!("[bridge] 对局文件暂时不可用（{reason}），保留上一份快照");
+                    // 开局时游戏正在写文件，这条会经常出现；只在 --debug 时打印。
+                    ui::debug_line(format!("对局文件暂时不可用（{reason}），保留上一份快照"));
                     return;
                 }
                 tokio::time::sleep(RETRY_DELAYS[attempt]).await;

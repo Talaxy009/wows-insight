@@ -25,6 +25,7 @@ use crate::net::is_private_source;
 use crate::ratelimit::{FailureCounts, FailureLimiter, SOURCE_FAILURE_LIMIT, TOTAL_FAILURE_LIMIT};
 use crate::snapshot::SnapshotState;
 use crate::token;
+use crate::ui;
 use crate::{APP_NAME, PROTOCOL, VERSION};
 
 /// `wait` 的默认值（秒）。
@@ -87,16 +88,16 @@ impl ServerConfig {
 
 /// 终端里的一句话：谁试错了、第几次、是否已经限速。
 fn report_failure(source: IpAddr, counts: FailureCounts) {
-    eprintln!(
+    ui::warn(format!(
         "[bridge] 来自 {source} 的配对密钥错误（{} 秒内第 {} 次）",
         crate::ratelimit::FAILURE_WINDOW.as_secs(),
         counts.source
-    );
+    ));
     if counts.source == SOURCE_FAILURE_LIMIT {
-        eprintln!("         这个来源已被限速，暂时不再接受它的请求。");
+        ui::warn("         这个来源已被限速，暂时不再接受它的请求。");
     }
     if counts.total == TOTAL_FAILURE_LIMIT {
-        eprintln!("         所有来源合计失败次数已达上限，暂时不再接受任何请求。");
+        ui::warn("         所有来源合计失败次数已达上限，暂时不再接受任何请求。");
     }
 }
 

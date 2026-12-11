@@ -24,6 +24,10 @@ pub struct Options {
     pub reset_token: bool,
     /// 不广播 mDNS。
     pub no_mdns: bool,
+    /// 打印诊断信息（游戏目录、区服原始字段、mDNS、监听目标变化等）。
+    pub debug: bool,
+    /// 不给终端输出上色。
+    pub no_color: bool,
     /// 用户明确同意：游戏未运行时备份 `bin\<版本>\res\engine_config.xml` 并开启录像。
     pub enable_replay: bool,
 }
@@ -37,6 +41,8 @@ impl Default for Options {
             port: DEFAULT_PORT,
             reset_token: false,
             no_mdns: false,
+            debug: false,
+            no_color: false,
             enable_replay: false,
         }
     }
@@ -129,6 +135,8 @@ pub fn parse(args: &[String]) -> Result<Parsed, CliError> {
             "--demo" => options.demo = true,
             "--reset-token" => options.reset_token = true,
             "--no-mdns" => options.no_mdns = true,
+            "--debug" => options.debug = true,
+            "--no-color" => options.no_color = true,
             "--enable-replay" => options.enable_replay = true,
             _ if flag.starts_with('-') => return Err(CliError::UnknownFlag(flag.to_string())),
             _ => return Err(CliError::UnexpectedArgument(argument.to_string())),
@@ -221,6 +229,8 @@ pub fn help_text() -> String {
   --port <port>         首选端口，默认 {DEFAULT_PORT}；被占用时回退随机端口（0 = 直接随机）
   --reset-token         重新生成 4 位配对密钥并保存，然后照常启动（已配对的手机需要重新配对）
   --no-mdns             不广播 _wowsinsight._tcp.local.
+  --debug               额外打印诊断信息（游戏目录、区服原始字段、mDNS、监听目标变化等）
+  --no-color            不给终端输出上色（默认只在终端里上色，设 NO_COLOR 效果相同）
   --enable-replay       游戏未运行时，备份 engine_config.xml 并开启录像（必须显式同意）
   -h, --help            显示本帮助
   -V, --version         显示版本
@@ -257,6 +267,8 @@ mod tests {
         assert_eq!(options.port, DEFAULT_PORT);
         assert!(!options.demo);
         assert!(!options.no_mdns);
+        assert!(!options.debug);
+        assert!(!options.no_color);
     }
 
     #[test]
@@ -281,12 +293,16 @@ mod tests {
             "1234",
             "--reset-token",
             "--no-mdns",
+            "--debug",
+            "--no-color",
             "--enable-replay",
         ]);
         assert_eq!(options.game_dir, Some(PathBuf::from("/games/wows")));
         assert_eq!(options.port, 1234);
         assert!(options.reset_token);
         assert!(options.no_mdns);
+        assert!(options.debug);
+        assert!(options.no_color);
         assert!(options.enable_replay);
     }
 
@@ -384,6 +400,8 @@ mod tests {
             "--port",
             "--reset-token",
             "--no-mdns",
+            "--debug",
+            "--no-color",
             "--enable-replay",
             "--help",
             "--version",

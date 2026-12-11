@@ -24,6 +24,7 @@
 //! | [`snapshot`] | 快照与 `rev` 状态机（纯逻辑） |
 //! | [`timefmt`] | RFC 3339 UTC 整秒格式化（纯函数） |
 //! | [`token`] | 4 位数字配对密钥的生成与常量时间比较 |
+//! | [`ui`] | 终端输出的颜色与日志级别（`--debug` / `--no-color`） |
 //! | [`vdf`] | Steam `libraryfolders.vdf` 解析（纯函数） |
 //! | [`watcher`] | `notify` 文件监听 + 防抖 + 兜底轮询 |
 
@@ -44,6 +45,7 @@ pub mod server;
 pub mod snapshot;
 pub mod timefmt;
 pub mod token;
+pub mod ui;
 pub mod vdf;
 pub mod watcher;
 

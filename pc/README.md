@@ -38,6 +38,7 @@ pc/
 │   ├── process.rs              # 游戏进程检测（纯函数 + cfg(windows) 枚举）
 │   ├── engine_config.rs       # engine_config.xml 录像开关检测 + 备份后改写
 │   ├── timefmt.rs              # RFC 3339 UTC 整秒格式化（纯函数）
+│   ├── ui.rs                   # 终端输出的颜色（ANSI / Windows VT）与 --debug 日志级别
 │   └── testutil.rs             # 单测与集成测试共用的临时目录
 └── tests/protocol.rs           # 协议 v1 的 HTTP 级集成测试
 ```
@@ -89,6 +90,8 @@ cargo build --release --locked            # 产物：pc\target\release\wows-insi
 | `--port <port>`       | 首选端口，默认 `47605`（避开 WoWs-RS 的 8605）；被占用时回退随机端口；`0` = 直接随机     |
 | `--reset-token`       | 重新生成 4 位配对密钥并保存，然后照常启动（已配对的手机需要重新配对）                    |
 | `--no-mdns`           | 不广播 `_wowsinsight._tcp.local.`                                                        |
+| `--debug`             | 额外打印诊断信息（游戏目录、区服原始字段、mDNS、监听目标变化等）                         |
+| `--no-color`          | 不给终端输出上色（默认只在终端里上色；设置 `NO_COLOR` 效果相同）                         |
 | `--enable-replay`     | 游戏未运行时备份 `engine_config.xml` 并开启录像（必须显式同意）                          |
 | `-h`, `--help`        | 帮助                                                                                     |
 | `-V`, `--version`     | 版本与协议号                                                                             |
@@ -96,8 +99,11 @@ cargo build --release --locked            # 产物：pc\target\release\wows-insi
 `--demo` / `--arena-file` / `--game-dir` 三者互斥；`--enable-replay` 只在游戏目录模式下可用。
 值也可以写成 `--port=47605`。
 
-启动后终端会打印：监听端口、手机端可尝试的地址（多网卡全部列出）、**4 位配对密钥**。
-`Ctrl+C` 退出（会注销 mDNS、清理 `--demo` 的临时目录）。
+启动后终端只打印配对要用的东西：**4 位配对密钥**、主机名、手机端可尝试的地址（多网卡全部列出）。
+密钥与地址带颜色，方便一眼找到；输出被重定向（例如写进文件）时自动变成纯文本，也可以用
+`--no-color` 或环境变量 `NO_COLOR` 关掉颜色。游戏目录、区服原始字段、mDNS 广播、监听目标切换
+这类诊断信息平时不打印，加 `--debug` 才输出（灰显，前缀 `[debug]`）。`Ctrl+C` 退出
+（会注销 mDNS、清理 `--demo` 的临时目录）。
 
 ### 配置文件
 
@@ -142,6 +148,9 @@ cargo run -- --demo --no-mdns --port 47699
 # 方式二：监听任意文件（自己往里写 JSON 就能改快照）
 cargo run -- --arena-file /tmp/tempArenaInfo.json --no-mdns --port 47699
 ```
+
+联调时加 `--debug` 能看到监听目标、对局文件暂时不可用（半截 JSON）、区服原始字段等诊断输出；
+不加就只打印配对信息。
 
 `--demo` 的时间线：每个样本写进去后 `gameRunning = true`，10 秒后变 `false`（模拟「上一局」），
 20 秒后换下一个；每 3 个样本之后有一轮「删除文件」（`arena: null`），所以完整周期是 80 秒。
@@ -205,7 +214,8 @@ curl -i -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:47699/v1/arena?rev=a
   （亚服是 `WOWS ASIA`）和 `<customization><currentRealm>`（亚服是 `asia`），样本见
   `fixtures/preferences.xml`。**只有亚服核对过**；其余区服不查表也不猜：去掉 `WOWS ` 前缀、转小写后恰好等于
   `ru` / `eu` / `na` / `asia` / `cn` 才算，认不出来就是 `null`，此时手机端没有别的兜底（文件里没有
-  账号 ID，无法反查区服），需要用户在手机上手选一次。启动时会打印两处的原始值，方便收集其他区服的取值。
+  账号 ID，无法反查区服），需要用户在手机上手选一次。加 `--debug` 启动时会打印两处的原始值，
+  方便收集其他区服的取值。
   真实安装里没有 `game_info.xml`，不再读它。
 - **游戏进程**（`gameRunning`）：用 `windows-sys` 枚举进程，按 `WorldOfWarships*.exe`
   （大小写不敏感）匹配；进程名本身未用真机核实。非 Windows 恒为 `false`。

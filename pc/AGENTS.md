@@ -30,6 +30,7 @@ PC 端（Rust 单文件 exe）的实现约定与调试方法。用户视角的�
 | `src/process.rs` | 进程名匹配、UTF-16 解码（纯函数）+ `cfg(windows)` ToolHelp 枚举 | 纯逻辑 ✅ / 枚举 ❌ |
 | `src/engine_config.rs` | `bin\<版本>\res\engine_config.xml` 定位与编解码、录像开关检测、备份后改写（保留编码与换行） | ✅ |
 | `src/timefmt.rs` | RFC 3339 UTC 整秒格式化（纯函数，不引 `chrono`） | ✅ |
+| `src/ui.rs` | 终端输出的颜色（ANSI；Windows 上先开 VT）与 `--debug` 级别（纯逻辑 + 一次 `SetConsoleMode`） | ✅ |
 | `src/testutil.rs` | 单测与集成测试共用的自清理临时目录 | ✅ |
 | `tests/protocol.rs` | 协议 v1 的 HTTP 级集成测试（真实起服务 + 最小 HTTP 客户端） | ✅ |
 
@@ -140,9 +141,24 @@ cargo build --release --locked                      # 与 CI 一致
 调试：
 
 - `--arena-file <path>` + `--no-mdns` 可以在 macOS 上验证整条链路（文件 → 监听 → rev → 长轮询）。
+- `--debug` 打开诊断输出：配置路径、游戏目录与来源、区服原始字段、mDNS、监听目标切换、
+  半截 JSON、端口回退。平时这些都不打印，用户只看到配对信息。
 - `--demo` 会打印每一步（写入哪个样本 / 模拟对局结束 / 删除文件），完整周期 80 秒。
-- 半截 JSON 会打印 `[bridge] 对局文件暂时不可用（…），保留上一份快照`，然后重试三次。
+- 半截 JSON 只在 `--debug` 时打印 `[debug] 对局文件暂时不可用（…），保留上一份快照`，然后重试三次。
 - 改协议之前先跑 `cargo test --test protocol`，它逐条覆盖了状态码与快照形状。
+
+## 终端输出
+
+用户默认只看到一张配对卡片：4 位配对密钥（亮黄加粗）、主机名、手机端可尝试的 IPv4 地址（青色）、
+一行「怎么连」、Windows 的防火墙提示，以及录像开关 / 区服认不出这类需要用户处理的提示（黄色）。
+其他一律走 `ui::debug_line`，只有 `--debug` 时才输出（灰显，前缀 `[debug]`）。
+
+- 颜色只走 `ui::paint`（stdout）/ `ui::warn`（stderr，黄）/ `ui::error`（stderr，红），不要手写
+  转义序列。是否上色由 `ui::init` 决定：目标是终端 + 没有 `--no-color` + 没有 `NO_COLOR`；
+  Windows 上还要 `SetConsoleMode` 成功打开 `ENABLE_VIRTUAL_TERMINAL_PROCESSING`，打不开就退回纯文本。
+- 加新的 `println!` 前先想清楚用户此刻要不要它：需要用户动手的才留，其余进 `--debug`。
+- 配对密钥只在配对卡片里打印一次；`ServerConfig` 的 `Debug` 打码，日志 / mDNS TXT 里不出现。
+- `--demo` 的 `[demo]` 步骤信息保持常显（它是联调工具，不是用户模式）。
 
 ## 明确不做
 
