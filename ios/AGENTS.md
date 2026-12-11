@@ -196,22 +196,25 @@ iOS 侧的实现要点。
   `URLError.cancelled` 统一转 `CancellationError`，`run()` 直接返回。
 - **仅前台**：`ArenaView` 用 `.task(id:)`，id 由 `scenePhase == .active`、已配对 PC 和重连计数
   组成——退到后台就取消轮询，回前台（或配对变化 / 点「重新连接」）立刻重开。
-- **两层的并发上限**：第一层 `account/ship/info` 上限 6、第二层 `account/user/info2` 上限 3，
-  用 `withTaskGroup` 滑动窗口实现（`runLimited`）；第一层全部返回后先补舰名（百科，同样上限 6、
-  按 `shipId` 去重），然后才发第二层。取数口径（排位 → `RANK_SOLO`，其余 → `PVP`）由
-  `ArenaInfo.statsMode(for:)` 决定。
+- **每行一条流水线**：同一行按「昵称 → 本船 → 玩家整体」串行，行与行并行（`withTaskGroup` +
+  两个 `RequestLimiter`）；第一层 `account/ship/info` 上限 10、第二层 `account/user/info2` 上限 8，
+  所以两层会同时跑在不同行上（峰值约 18 个请求）。**同一账号必须先 ship 再 player**：冷账号的第一次
+  请求会让服务端回源 Wargaming，串行顺序能让第二次命中缓存。百科回退只在这个 `shipId` 的所有行都出了
+  结果、且没有一行给出舰名时才发；同行的第二层排在它后面（通常只多 0.2–0.3 秒），其他行不受影响。
+  取数口径（排位 → `RANK_SOLO`，其余 → `PVP`）由 `ArenaInfo.statsMode(for:)` 决定。
 - **账号按昵称找**：`vehicles[].id` 是对局内实体 ID，不是账号 ID（`ArenaParticipant.entityId`，只用于
   对局标识）。第一层每个任务先 `YuyukoClient.arenaAccountID(nickname:server:)`（`one: true` 精确搜索）
   拿到账号，写进 `ArenaRow.accountId`（`nil` 时行不可点击），再请求 `ship/info`；查无此人两个格子
   都是 `noStats`；第二层只对找到账号的行发。
 - **去重与取消**：同一对局内昵称 → 账号按小写昵称只查一次（`accountLookups`，并发的同名查询共用
-  一个 `Task`，查到 / 查无此人 / 失败都缓存到本局结束）；第一层按 `(小写昵称, shipId)`、第二层按
-  `accountId`、百科按 `shipId` 各只发一次。新对局（`ArenaMatch.fingerprint` 变化）时
-  `cancelPendingRequests()` 取消未完成的请求并清空昵称查询表；每个响应回来后先检查
+  一个 `Task`，查到 / 查无此人 / 失败都缓存到本局结束）；第一层按 `(小写昵称, shipId)` 由任务列表
+  去重，第二层按 `accountId`（`playerLookups`）、百科按 `shipId`（`shipNameLookups`）各只发一次，
+  三个 `Task` 表都缓存到本局结束。新对局（`ArenaMatch.fingerprint` 变化）时
+  `cancelPendingRequests()` 取消未完成的请求并清空三张表；每个响应回来后先检查
   `Task.isCancelled` 再写行，旧对局的迟到响应不会写进新对局的行（行更新都在 MainActor 上，检查与
   写入之间没有挂起点）。
-- **渐进渲染**：行先按 `tempArenaInfo.json` 里的昵称渲染（舰名 / 战绩占位），第一层逐行补
-  昵称、公会、舰名、本舰评分 / 胜率 / 场次，第二层补玩家整体评分——**不要等全部返回再渲染**，
+- **渐进渲染**：行先按 `tempArenaInfo.json` 里的昵称渲染（舰名 / 战绩占位，玩家评分先显示 `—`），
+  第一层逐行补昵称、公会、舰名、本舰评分 / 胜率 / 场次，第二层补玩家整体评分——**不要等全部返回再渲染**，
   这与玩家页「一次成型」不同，是刻意的。行内公会只显示缩写 `[TAG]`（`YuyukoClanInfo.displayTag`；
   玩家页仍用 `displayName` 显示 `[TAG] Name`），没有缩写就不显示。
 - **联合作战隐藏敌方**：`ArenaInfo.hidesEnemyTeam(match.mode)` 为真时，`ArenaView` 不渲染

@@ -42,8 +42,11 @@ description: Integrate or debug the Yuyuko public API used by both WoWs Insight 
 
 | 层 | 接口 | 用途 | 并发上限 |
 | --- | --- | --- | --- |
-| 1（轻） | `account/ship/info` | 这条船的评分 / 胜率 / 场次 + 昵称 + 公会 + 舰名 / 等级 / 舰种；一次返回 `userInfo`（含 `clanInfo`）、单个 `shipInfo`、`typeInfo[code].prInfo` 与 `typeInfo[code].battleInfo`，**不需要再查百科** | 6 |
-| 2（重） | `account/user/info2` | 玩家整体评分 / 胜率 / 场次（`ship/info` 里没有玩家整体数据）；第一层全部返回后再发 | 3 |
+| 1（轻） | `account/ship/info` | 这条船的评分 / 胜率 / 场次 + 昵称 + 公会 + 舰名 / 等级 / 舰种；一次返回 `userInfo`（含 `clanInfo`）、单个 `shipInfo`、`typeInfo[code].prInfo` 与 `typeInfo[code].battleInfo`，**不需要再查百科** | 10 |
+| 2（重） | `account/user/info2` | 玩家整体评分 / 胜率 / 场次（`ship/info` 里没有玩家整体数据）；**每行自己的第一层返回后立刻发**，不再等整个名单 | 8 |
+
+两层按行流水线：同一行内 ship 先于 player（让服务端先缓存住这个账号），行与行之间并行，所以两层会同时
+运行在不同行上，峰值请求数最多约 18。实测 12 个 `info2` 并发全部 200、约 0.7 s，服务端没有对并发报错。
 
 - `ship/info`（约 13 KB / gzip 2.7 KB）比 `info2`（约 197 KB / gzip 20 KB）小一个数量级，
   `ship/info/list`（约 907 KB）太重，对局页都不用。

@@ -176,12 +176,15 @@ android/
   `userName` 忽略大小写相等的结果，否则取第一个；无结果 / 404 / 405 / `540` 都是「找不到」
   （`null`），昵称不足 2 或超过 50 个字符不发请求，取消向上抛。`ArenaRow.accountId` 为 `Long?`，
   解析完成前为 `null`，此时行不可点击。可查询 = `shipId >= 1000 && entityId > 0 && 昵称非空`。
-- **并发与分层**：第一层按 `(昵称, shipId)` 一个任务：先解析账号（`AccountResolver`：每局按昵称
-  缓存，含「找不到」和失败，同名并发只搜一次），再发 `account/ship/info`；并发上限 6。解析不到时两个
-  单元格都是「无战绩」，解析失败则都是「查询失败」，且不再请求。第二层 `account/user/info2` 并发上限
-  3，**第一层 `joinAll()` 之后才发**，对象是已解析出的不同账号。中间夹一次百科回退（只补第一层没给出
-  舰名的 `shipId`）。取数口径由 `ArenaModes.queryMode(matchGroup)` 决定（排位 → `RANK_SOLO`，
-  其余 → `PVP`）。
+- **每行一条流水线**：`loadStats` 给每个 `(昵称, shipId)` 起一个协程，同一行内按「解析账号
+  （`AccountResolver`：每局按昵称缓存，含「找不到」和失败，同名并发只搜一次）→ `account/ship/info`
+  → `account/user/info2`」串行，行与行并行。第一层用 `Semaphore(SHIP_CONCURRENCY = 10)`、第二层用
+  `Semaphore(PLAYER_CONCURRENCY = 8)`，所以两层会同时跑在不同行上（峰值约 18 个请求）；**同一账号
+  必须先 ship 再 player**，冷账号的第一次请求会让服务端回源 Wargaming，串行顺序能让第二次命中缓存。
+  解析不到昵称时两个单元格都是「无战绩」，解析失败则都是「查询失败」，且不再请求。百科回退只在这个
+  `shipId` 的所有行都出了结果、且没有一行给出舰名时才发（`shouldFetchShipName`）；同行的第二层排在
+  它后面（通常只多 0.2–0.3 秒），其他行不受影响。
+  取数口径由 `ArenaModes.queryMode(matchGroup)` 决定（排位 → `RANK_SOLO`，其余 → `PVP`）。
 - **隐藏战绩**：`ArenaRepository` 把 `401` / `403` / `541` 都映射成「隐藏战绩」单元格，而不是
   「查询失败」。
 - **去重**：`ArenaRoster.shipQueries()`（`distinct` + 过滤人机）按 `(昵称, shipId)` 去重，昵称按
@@ -257,7 +260,8 @@ cd android
 上限 / 人机 / 对局标识 / 上一局）、`ArenaRulesTest`（`matchGroup` → `BattleMode`、联合作战隐藏敌方、
 取数口径（排位 → `RANK_SOLO`，其余 → `PVP`）、按昵称去重）、`CleartextGuardTest`（明文守卫）、
 `PairingStoreTest`（配对存取且不碰 `favorites.players`）、`ArenaViewModelTest`（状态机 / 退避 /
-渐进渲染 / 取消 / 昵称解析与去重 / 实体 ID 不外发 / 联合作战不查询敌方）、
+渐进渲染 / 逐行流水线（第二层不等第一层全返回）/ 取消 / 昵称解析与去重 / 实体 ID 不外发 /
+联合作战不查询敌方）、
 `YuyukoArenaApiTest`（昵称精确搜索、第一层 404、`541` 隐藏战绩、排位取 `RANK_SOLO`、百科的形状）。
 `ArenaDtoTest` 里有三个用 `../pc/fixtures/real-asia-*.json`（真实抓包）解码的用例。
 

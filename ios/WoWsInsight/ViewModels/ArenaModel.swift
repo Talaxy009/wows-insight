@@ -67,8 +67,11 @@ struct ArenaRow: Identifiable, Equatable, Sendable {
 /// The live battle page: long-polls the paired PC bridge and fills the roster
 /// in with two layers of Yuyuko requests.
 ///
-/// The rows are rendered from the game file straight away and the stats are
-/// patched in row by row, so the page never waits for all 24 requests.
+/// The rows are rendered from the game file straight away and enriched one row
+/// at a time: a row resolves its nickname, asks for its own ship and then for
+/// the player's overall numbers, while the rows themselves run in parallel. The
+/// page therefore never waits for all 24 requests, and a row's second layer no
+/// longer waits for every other row's first one.
 @MainActor
 @Observable
 final class ArenaModel {
@@ -84,8 +87,12 @@ final class ArenaModel {
 
     /// First layer (this ship's stats) and second layer (the player's overall
     /// numbers) concurrency caps, shared with the Android client.
-    static let layerOneConcurrency = 6
-    static let layerTwoConcurrency = 3
+    ///
+    /// The layers run at the same time for different rows, so up to
+    /// `layerOneConcurrency + layerTwoConcurrency` requests can be in flight;
+    /// the service answered a dozen at once without complaining.
+    static let layerOneConcurrency = 10
+    static let layerTwoConcurrency = 8
 
     let pairing: PairingStore
 
@@ -115,6 +122,13 @@ final class ArenaModel {
     /// failure). Cleared whenever a new battle arrives.
     private var accountLookups: [String: Task<Int?, any Error>] = [:]
 
+    /// One player request per account and battle, shared by every row of that
+    /// account. Cleared whenever a new battle arrives.
+    private var playerLookups: [Int: Task<ArenaPlayerReport, any Error>] = [:]
+
+    /// One encyclopedia request per ship and battle. Cleared with the rest.
+    private var shipNameLookups: [Int: Task<ShipInfo?, any Error>] = [:]
+
     /// Identifies a layer-1 request: the account is looked up by name, and the
     /// same name on the same ship is only asked for once.
     private struct ShipKey: Hashable, Sendable {
@@ -127,12 +141,6 @@ final class ArenaModel {
         /// The nickname as written in the file.
         let nickname: String
         let shipId: Int
-        let rowIDs: [Int]
-    }
-
-    /// One layer-2 request and the rows of the roster that show its answer.
-    private struct PlayerJob: Sendable {
-        let accountId: Int
         let rowIDs: [Int]
     }
 
@@ -328,6 +336,10 @@ final class ArenaModel {
         cancelEnrichment()
         for lookup in accountLookups.values { lookup.cancel() }
         accountLookups.removeAll()
+        for lookup in playerLookups.values { lookup.cancel() }
+        playerLookups.removeAll()
+        for lookup in shipNameLookups.values { lookup.cancel() }
+        shipNameLookups.removeAll()
     }
 
     // MARK: - Enrichment
@@ -362,7 +374,8 @@ final class ArenaModel {
         // Layer 1: one request per (nickname, ship). The game file has no
         // account ids, so each job finds the account by name first. Co-op hides
         // the enemy section, so those rows are never requested.
-        let enemyRows = ArenaInfo.hidesEnemyTeam(match.mode) ? [] : match.enemies
+        let hideEnemies = ArenaInfo.hidesEnemyTeam(match.mode)
+        let enemyRows = hideEnemies ? [] : match.enemies
         var shipRowIDs: [ShipKey: [Int]] = [:]
         var shipOrder: [ShipKey] = []
         var nicknames: [ShipKey: String] = [:]
@@ -383,35 +396,141 @@ final class ArenaModel {
                 rowIDs: shipRowIDs[key] ?? []
             )
         }
-        updateRows(shipJobs.flatMap(\.rowIDs)) { $0.shipLoad = .loading }
+        // Both cells are pending from the start: a row's second layer no longer
+        // waits for the other rows' first layer.
+        updateRows(shipJobs.flatMap(\.rowIDs)) {
+            $0.shipLoad = .loading
+            $0.playerLoad = .loading
+        }
 
-        await runLimited(shipJobs, limit: Self.layerOneConcurrency) { [weak self] job in
-            await self?.loadShip(job, server: server, mode: mode)
+        // Each row runs on its own, so the two layers overlap across rows while
+        // a row still asks for its ship before its player.
+        let layerOne = RequestLimiter(Self.layerOneConcurrency)
+        let layerTwo = RequestLimiter(Self.layerTwoConcurrency)
+
+        await withTaskGroup(of: Void.self) { group in
+            for job in shipJobs {
+                group.addTask { [weak self] in
+                    await self?.loadRow(
+                        job,
+                        server: server,
+                        mode: mode,
+                        layerOne: layerOne,
+                        layerTwo: layerTwo
+                    )
+                }
+            }
+        }
+    }
+
+    /// One roster row, start to finish: the account behind the nickname, this
+    /// ship, and then the player's overall numbers.
+    private func loadRow(
+        _ job: ShipJob,
+        server: GameServer,
+        mode: BattleMode,
+        layerOne: RequestLimiter,
+        layerTwo: RequestLimiter
+    ) async {
+        // The search belongs to the first layer, so the same permit bounds the
+        // number of name searches too.
+        let accountID: Int
+        do {
+            guard let resolved = try await withPermit(layerOne, {
+                try await resolveAccount(nickname: job.nickname, server: server)
+            }) else {
+                guard !Task.isCancelled else { return }
+                // Nobody has this name: there is nothing to show for the row,
+                // but its ship can still be named by the encyclopedia.
+                updateRows(job.rowIDs) {
+                    $0.shipLoad = .noStats
+                    $0.playerLoad = .noStats
+                }
+                await fillShipNameIfNeeded(shipID: job.shipId, server: server, layerOne: layerOne)
+                return
+            }
+            accountID = resolved
+        } catch {
+            guard !error.isCancellation else { return }
+            // A failed lookup ends both cells, like an account without stats.
+            let load = Self.rowLoad(for: error)
+            updateRows(job.rowIDs) {
+                $0.shipLoad = load
+                $0.playerLoad = load
+            }
+            await fillShipNameIfNeeded(shipID: job.shipId, server: server, layerOne: layerOne)
+            return
         }
         guard !Task.isCancelled else { return }
+        updateRows(job.rowIDs) { $0.accountId = accountID }
 
-        // Names the accounts could not provide come from the encyclopedia
-        // before the heavy second layer starts.
-        await loadMissingShipNames(server: server)
+        let isHidden: Bool
+        do {
+            let report = try await withPermit(layerOne, {
+                try await client.arenaShipInfo(
+                    accountID: accountID,
+                    shipID: job.shipId,
+                    server: server,
+                    mode: mode
+                )
+            })
+            guard !Task.isCancelled else { return }
+            updateRows(job.rowIDs) { row in
+                if let nickname = report.nickname, !nickname.isEmpty {
+                    row.nickname = nickname
+                }
+                row.clanTag = report.clanTag
+                if let ship = report.ship { row.ship = ship }
+                row.shipLoad = report.isHidden ? .hidden : (report.hasStats ? .ready : .noStats)
+                // A hidden account has no player cell to wait for either.
+                if report.isHidden { row.playerLoad = .hidden }
+                row.shipRating = report.rating
+                row.battles = report.battles
+                row.winRate = report.winRate
+            }
+            isHidden = report.isHidden
+        } catch {
+            guard !error.isCancellation else { return }
+            // The row keeps the nickname and the ship name it already has.
+            let load = Self.rowLoad(for: error)
+            updateRows(job.rowIDs) {
+                $0.shipLoad = load
+                if load == .hidden { $0.playerLoad = load }
+            }
+            isHidden = load == .hidden
+        }
+        // A hidden account has no player cell to wait for either, but the
+        // ship name is not part of what it hides.
+        guard !isHidden else {
+            await fillShipNameIfNeeded(shipID: job.shipId, server: server, layerOne: layerOne)
+            return
+        }
+
+        // The ship name belongs to the ship cell, so it is filled before the
+        // player's cell and asked for once per ship and battle.
+        await fillShipNameIfNeeded(shipID: job.shipId, server: server, layerOne: layerOne)
         guard !Task.isCancelled else { return }
 
-        // Layer 2 only starts once every first-layer request has returned,
-        // and only for the accounts layer 1 found.
-        var playerRowIDs: [Int: [Int]] = [:]
-        var playerOrder: [Int] = []
-        for row in visibleRows where !row.isBot {
-            // A hidden account has nothing for `info2` to add either.
-            guard let accountId = row.accountId, row.playerLoad != .hidden else { continue }
-            if playerRowIDs[accountId] == nil { playerOrder.append(accountId) }
-            playerRowIDs[accountId, default: []].append(row.id)
-        }
-        let playerJobs = playerOrder.map { accountId in
-            PlayerJob(accountId: accountId, rowIDs: playerRowIDs[accountId] ?? [])
-        }
-        updateRows(playerJobs.flatMap(\.rowIDs)) { $0.playerLoad = .loading }
-
-        await runLimited(playerJobs, limit: Self.layerTwoConcurrency) { [weak self] job in
-            await self?.loadPlayer(job, server: server, mode: mode)
+        // Layer 2: the player's overall numbers, as soon as this row's own
+        // layer 1 has answered.
+        do {
+            let report = try await resolvePlayer(
+                accountID: accountID,
+                server: server,
+                mode: mode,
+                limiter: layerTwo
+            )
+            guard !Task.isCancelled else { return }
+            updateRows(job.rowIDs) { row in
+                row.playerRating = report.rating
+                row.playerLoad = report.isHidden ? .hidden : (report.hasStats ? .ready : .noStats)
+                // A profile without public records hides both cells.
+                if report.isHidden { row.shipLoad = .hidden }
+            }
+        } catch {
+            guard !error.isCancellation else { return }
+            let load = Self.rowLoad(for: error)
+            updateRows(job.rowIDs) { $0.playerLoad = load }
         }
     }
 
@@ -428,83 +547,86 @@ final class ArenaModel {
     private func resolveAccount(nickname: String, server: GameServer) async throws -> Int? {
         let key = nickname.lowercased()
         if let lookup = accountLookups[key] { return try await lookup.value }
+        // The table is cleared when a battle (or its realm) changes, so a
+        // cancelled row must not insert an answer for the battle that is gone.
+        try Task.checkCancellation()
         let client = client
         let lookup = Task { try await client.arenaAccountID(nickname: nickname, server: server) }
         accountLookups[key] = lookup
         return try await lookup.value
     }
 
-    private func loadShip(_ job: ShipJob, server: GameServer, mode: BattleMode) async {
+    /// Runs `operation` while holding one of the limiter's permits.
+    ///
+    /// A queued row may only get its permit after its battle was cancelled, so
+    /// the cancellation is checked as soon as the slot is granted: without that
+    /// a cancelled row would still start a request for a battle that is gone.
+    private func withPermit<T>(
+        _ limiter: RequestLimiter,
+        _ operation: () async throws -> T
+    ) async throws -> T {
+        await limiter.acquire()
         do {
-            guard let accountId = try await resolveAccount(nickname: job.nickname, server: server) else {
-                guard !Task.isCancelled else { return }
-                // Nobody has this name: there is nothing to show for the row.
-                updateRows(job.rowIDs) {
-                    $0.shipLoad = .noStats
-                    $0.playerLoad = .noStats
-                }
-                return
-            }
-            guard !Task.isCancelled else { return }
-            updateRows(job.rowIDs) { $0.accountId = accountId }
-
-            let report = try await client.arenaShipInfo(
-                accountID: accountId,
-                shipID: job.shipId,
-                server: server,
-                mode: mode
-            )
-            guard !Task.isCancelled else { return }
-
-            updateRows(job.rowIDs) { row in
-                if let nickname = report.nickname, !nickname.isEmpty {
-                    row.nickname = nickname
-                }
-                row.clanTag = report.clanTag
-                if let ship = report.ship { row.ship = ship }
-                row.shipLoad = report.isHidden ? .hidden : (report.hasStats ? .ready : .noStats)
-                // A hidden account has no player cell to wait for either.
-                if report.isHidden { row.playerLoad = .hidden }
-                row.shipRating = report.rating
-                row.battles = report.battles
-                row.winRate = report.winRate
-            }
+            try Task.checkCancellation()
+            let value = try await operation()
+            await limiter.release()
+            return value
         } catch {
-            guard !error.isCancellation else { return }
-            // The row keeps the nickname and the ship name it already has; the
-            // encyclopedia pass below still fills in what is missing.
-            let load = Self.rowLoad(for: error)
-            updateRows(job.rowIDs) {
-                $0.shipLoad = load
-                // Layer 2 skips rows without an account, so its cell would
-                // otherwise stay empty forever.
-                if $0.accountId == nil || load == .hidden { $0.playerLoad = load }
-            }
+            await limiter.release()
+            throw error
         }
     }
 
-    /// The encyclopedia fills the ship names the accounts could not provide,
-    /// once per `shipId` per battle.
-    private func loadMissingShipNames(server: GameServer) async {
-        var pending: [Int] = []
-        for row in visibleRows where !row.isBot && row.ship == nil && !pending.contains(row.shipId) {
-            pending.append(row.shipId)
-        }
-        guard !pending.isEmpty else { return }
+    /// The ship name the accounts could not provide, once per ship and battle.
+    ///
+    /// It is only asked for once every row of that ship has settled without a
+    /// name, so a name another row is about to answer never costs a request.
+    private func fillShipNameIfNeeded(
+        shipID: Int,
+        server: GameServer,
+        layerOne: RequestLimiter
+    ) async {
+        guard !Task.isCancelled else { return }
+        let rows = visibleRows.filter { !$0.isBot && $0.shipId == shipID }
+        guard !rows.isEmpty,
+              rows.allSatisfy({ $0.ship == nil }),
+              rows.allSatisfy({ $0.shipLoad != .loading })
+        else { return }
 
-        await runLimited(pending, limit: Self.layerOneConcurrency) { [weak self] shipID in
-            await self?.loadShipName(shipID, server: server)
-        }
-    }
-
-    private func loadShipName(_ shipID: Int, server: GameServer) async {
         do {
-            guard let ship = try await client.arenaShipInfo(shipID: shipID, server: server) else { return }
+            guard let ship = try await resolveShipName(
+                shipID: shipID,
+                server: server,
+                limiter: layerOne
+            ) else { return }
             guard !Task.isCancelled else { return }
             applyShipName(ship, shipID: shipID)
         } catch {
             // The row keeps the "unknown ship" label; nothing else changes.
         }
+    }
+
+    private func resolveShipName(
+        shipID: Int,
+        server: GameServer,
+        limiter: RequestLimiter
+    ) async throws -> ShipInfo? {
+        if let lookup = shipNameLookups[shipID] { return try await lookup.value }
+        try Task.checkCancellation()
+        let client = client
+        let lookup = Task {
+            await limiter.acquire()
+            do {
+                let ship = try await client.arenaShipInfo(shipID: shipID, server: server)
+                await limiter.release()
+                return ship
+            } catch {
+                await limiter.release()
+                throw error
+            }
+        }
+        shipNameLookups[shipID] = lookup
+        return try await lookup.value
     }
 
     private func applyShipName(_ ship: ShipInfo, shipID: Int) {
@@ -518,25 +640,34 @@ final class ArenaModel {
         }
     }
 
-    private func loadPlayer(_ job: PlayerJob, server: GameServer, mode: BattleMode) async {
-        do {
-            let report = try await client.arenaPlayerInfo(
-                accountID: job.accountId,
-                server: server,
-                mode: mode
-            )
-            guard !Task.isCancelled else { return }
-            updateRows(job.rowIDs) { row in
-                row.playerRating = report.rating
-                row.playerLoad = report.isHidden ? .hidden : (report.hasStats ? .ready : .noStats)
-                // A profile without public records hides both cells.
-                if report.isHidden { row.shipLoad = .hidden }
+    /// The player's overall numbers, once per account and battle, shared by
+    /// every row of that account.
+    private func resolvePlayer(
+        accountID: Int,
+        server: GameServer,
+        mode: BattleMode,
+        limiter: RequestLimiter
+    ) async throws -> ArenaPlayerReport {
+        if let lookup = playerLookups[accountID] { return try await lookup.value }
+        try Task.checkCancellation()
+        let client = client
+        let lookup = Task {
+            await limiter.acquire()
+            do {
+                let report = try await client.arenaPlayerInfo(
+                    accountID: accountID,
+                    server: server,
+                    mode: mode
+                )
+                await limiter.release()
+                return report
+            } catch {
+                await limiter.release()
+                throw error
             }
-        } catch {
-            guard !error.isCancellation else { return }
-            let load = Self.rowLoad(for: error)
-            updateRows(job.rowIDs) { $0.playerLoad = load }
         }
+        playerLookups[accountID] = lookup
+        return try await lookup.value
     }
 
     /// The envelope code the service answers with for an account that hides
@@ -581,26 +712,34 @@ final class ArenaModel {
         }
     }
 
-    /// Runs `operation` over `items` with at most `limit` of them in flight.
-    private func runLimited<Item: Sendable>(
-        _ items: [Item],
-        limit: Int,
-        _ operation: @escaping @Sendable (Item) async -> Void
-    ) async {
-        guard !items.isEmpty else { return }
-        await withTaskGroup(of: Void.self) { group in
-            var next = 0
-            while next < min(limit, items.count) {
-                let item = items[next]
-                next += 1
-                group.addTask { await operation(item) }
-            }
-            while await group.next() != nil {
-                guard next < items.count else { continue }
-                let item = items[next]
-                next += 1
-                group.addTask { await operation(item) }
-            }
+}
+
+/// Caps how many requests of one layer run at once.
+///
+/// A released permit is handed straight to the next waiter, so a finishing
+/// request frees its slot for exactly one more.
+private actor RequestLimiter {
+    private let limit: Int
+    private var inFlight = 0
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    init(_ limit: Int) {
+        self.limit = limit
+    }
+
+    func acquire() async {
+        if inFlight < limit {
+            inFlight += 1
+            return
+        }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func release() {
+        if waiters.isEmpty {
+            inFlight -= 1
+        } else {
+            waiters.removeFirst().resume()
         }
     }
 }

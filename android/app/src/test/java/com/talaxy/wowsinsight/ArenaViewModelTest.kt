@@ -319,6 +319,41 @@ class ArenaViewModelTest {
     }
 
     @Test
+    fun aRowsSecondLayerStartsBeforeTheRestOfTheRosterIsDone() = runTest(dispatcher) {
+        val repository = FakeArenaRepository()
+        val gate = CompletableDeferred<Unit>()
+        repository.pollHandler = { rev ->
+            if (rev == null) ArenaPoll.Snapshot(snapshot) else awaitCancellation()
+        }
+        // Only the first row answers at once; the other two stay in their first
+        // layer until the test opens the gate.
+        repository.shipHandler = { query ->
+            if (query.accountId != 2_000_000_001L) gate.await()
+            defaultShipStats()
+        }
+        repository.playerHandler = { defaultPlayerStats() }
+        val viewModel = ArenaViewModel(repository, FakePairingStore(pairing), FakeDiscovery(), clock)
+        runCurrent()
+
+        viewModel.onForeground()
+        runCurrent()
+
+        // The first row's player cell is already requested even though the
+        // other rows have not finished their own ship request.
+        assertEquals(listOf(2_000_000_001L), repository.playerRequests)
+        assertEquals(3, repository.shipRequests.size)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf(2_000_000_001L, 2_000_000_002L, 2_000_000_003L),
+            repository.playerRequests.sorted(),
+        )
+        assertTrue(viewModel.uiState.value.rows.take(3).all { it.playerCell == ArenaCellState.LOADED })
+    }
+
+    @Test
     fun aHiddenProfileHidesBothCells() = runTest(dispatcher) {
         val repository = FakeArenaRepository()
         repository.pollHandler = { rev ->

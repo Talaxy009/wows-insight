@@ -15,6 +15,7 @@ import com.talaxy.wowsinsight.data.model.ArenaModes
 import com.talaxy.wowsinsight.data.model.ArenaParticipant
 import com.talaxy.wowsinsight.data.model.ArenaRoster
 import com.talaxy.wowsinsight.data.model.ArenaRules
+import com.talaxy.wowsinsight.data.model.ArenaShipQuery
 import com.talaxy.wowsinsight.data.model.ArenaSide
 import com.talaxy.wowsinsight.data.model.ArenaSnapshot
 import com.talaxy.wowsinsight.data.model.BattleMode
@@ -107,8 +108,14 @@ internal fun arenaBackoffMillis(attempt: Int): Long {
 private const val MAX_BACKOFF_SECONDS = 30L
 private const val MILLIS_PER_SECOND = 1_000L
 
-internal const val SHIP_CONCURRENCY = 6
-internal const val PLAYER_CONCURRENCY = 3
+/**
+ * How many rows may be in their first layer at once, and how many requests of
+ * the second layer may run at once. A row only holds a first-layer permit for
+ * the nickname search and the ship request; it then takes a second-layer
+ * permit, so both layers run side by side for different rows.
+ */
+internal const val SHIP_CONCURRENCY = 10
+internal const val PLAYER_CONCURRENCY = 8
 
 /** Builds the display rows of a roster, allies first, in file order. */
 internal fun ArenaRoster.toRows(): List<ArenaRow> =
@@ -127,7 +134,7 @@ private fun ArenaParticipant.toRow(side: ArenaSide, index: Int): ArenaRow = Aren
 )
 
 /**
- * Owns the arena page: the long-poll loop, the two request layers and the
+ * Owns the arena page: the long-poll loop, the per-row request pipeline and the
  * pairing.
  *
  * Rows are rendered from the game file first and then filled in place, one
@@ -357,6 +364,12 @@ class ArenaViewModel(
         }
     }
 
+    /**
+     * Fills the roster one row at a time: a row resolves its nickname, asks for
+     * its own ship and then for the player's overall numbers. Rows run in
+     * parallel, so a row's second layer starts as soon as its own first layer
+     * answers instead of waiting for the whole roster.
+     */
     private suspend fun loadStats(roster: ArenaRoster, server: GameServer) {
         val mode = ArenaModes.queryMode(roster.matchGroup)
         // Co-op hides the enemy section, so those rows are never requested:
@@ -368,78 +381,95 @@ class ArenaViewModel(
             lookup = { nickname -> repository.resolveAccount(nickname, server) },
             onResolved = ::applyAccountOutcome,
         )
+        // One request per account and battle, however many rows share it.
+        val players = SingleFlight { accountId: Long ->
+            playerPermits.withPermit { repository.playerStats(accountId, server, mode) }
+        }
+        // The encyclopedia only fills ship names no account could provide.
+        val names = SingleFlight { shipId: Long ->
+            shipPermits.withPermit { repository.shipInfo(shipId, server) }
+        }
 
-        // Layer 1: resolve the nickname to an account, then this ship's rating,
-        // win rate and battles, plus the nickname, the clan and the ship itself.
         coroutineScope {
             roster.shipQueries(includeEnemies = !hideEnemies).map { query ->
                 launch {
-                    shipPermits.withPermit {
-                        val accountId = accounts.resolve(query.nickname).getOrNull()
-                            ?: return@withPermit
-                        val outcome = runCatchingCancellable {
-                            repository.shipStats(accountId, query.shipId, server, mode)
-                        }
-                        applyShipOutcome(accountId, query.shipId, outcome.getOrNull())
-                    }
-                }
-            }.joinAll()
-        }
-
-        // The encyclopedia fills the ship names the accounts could not provide.
-        loadMissingShipNames(server, shipPermits, hideEnemies)
-
-        // Layer 2 only starts once every layer-1 request has settled.
-        // A hidden account has nothing for `info2` to add either.
-        val accountIds = _uiState.value.rows
-            .filter { it.playerCell != ArenaCellState.HIDDEN }
-            .filter { !hideEnemies || it.side == ArenaSide.ALLIES }
-            .mapNotNull { it.accountId }
-            .distinct()
-        coroutineScope {
-            accountIds.map { accountId ->
-                launch {
-                    val outcome = runCatchingCancellable {
-                        playerPermits.withPermit {
-                            repository.playerStats(accountId, server, mode)
-                        }
-                    }
-                    applyPlayerOutcome(accountId, outcome.getOrNull())
+                    loadQuery(query, server, mode, hideEnemies, shipPermits, accounts, players, names)
                 }
             }.joinAll()
         }
     }
 
-    private suspend fun loadMissingShipNames(
+    /** One roster query, start to finish. */
+    private suspend fun loadQuery(
+        query: ArenaShipQuery,
         server: GameServer,
-        permits: Semaphore,
+        mode: BattleMode,
         hideEnemies: Boolean,
+        shipPermits: Semaphore,
+        accounts: AccountResolver,
+        players: SingleFlight<Long, ArenaPlayerStats>,
+        names: SingleFlight<Long, ShipInfo?>,
     ) {
-        val missing = _uiState.value.rows
-            .filter { it.isQueryable && it.ship == null }
-            .filter { !hideEnemies || it.side == ArenaSide.ALLIES }
-            .map { it.shipId }
-            .distinct()
-        if (missing.isEmpty()) return
-        coroutineScope {
-            missing.map { shipId ->
-                launch {
-                    val info = runCatchingCancellable {
-                        permits.withPermit { repository.shipInfo(shipId, server) }
-                    }.getOrNull() ?: return@launch
-                    _uiState.update { state ->
-                        state.copy(
-                            rows = state.rows.map { row ->
-                                if (row.shipId == shipId && row.ship == null) {
-                                    row.copy(ship = info)
-                                } else {
-                                    row
-                                }
-                            },
-                        )
-                    }
-                }
-            }.joinAll()
+        // The search belongs to the first layer, so it is covered by the same
+        // permit: the number of name searches stays bounded too.
+        val accountId = shipPermits.withPermit { accounts.resolve(query.nickname) }.getOrNull()
+        if (accountId == null) {
+            // The cells already show "no stats" / "failed"; the ship name is
+            // still worth asking the encyclopedia for.
+            fillShipNameIfNeeded(query.shipId, hideEnemies, names)
+            return
+        }
+
+        val outcome = runCatchingCancellable {
+            shipPermits.withPermit { repository.shipStats(accountId, query.shipId, server, mode) }
+        }
+        val shipStats = outcome.getOrNull()
+        applyShipOutcome(accountId, query.shipId, shipStats)
+        if (shipStats?.isHidden == true) {
+            // A hidden account has no player cell to wait for either, but its
+            // ship name is not part of what it hides.
+            fillShipNameIfNeeded(query.shipId, hideEnemies, names)
+            return
+        }
+
+        // The ship name belongs to the ship cell, so it is filled before the
+        // player cell; the request is shared per ship and battle.
+        fillShipNameIfNeeded(query.shipId, hideEnemies, names)
+
+        applyPlayerOutcome(accountId, players.run(accountId).getOrNull())
+    }
+
+    /** Fills this ship's name from the encyclopedia when no row could. */
+    private suspend fun fillShipNameIfNeeded(
+        shipId: Long,
+        hideEnemies: Boolean,
+        names: SingleFlight<Long, ShipInfo?>,
+    ) {
+        if (!shouldFetchShipName(shipId, hideEnemies)) return
+        names.run(shipId).getOrNull()?.let { applyShipName(shipId, it) }
+    }
+
+    /**
+     * The encyclopedia fills a ship name only when no row of the roster could
+     * provide it: every row of this ship has settled without one, so the last
+     * row to settle asks for it.
+     */
+    private fun shouldFetchShipName(shipId: Long, hideEnemies: Boolean): Boolean {
+        val rows = _uiState.value.rows.filter {
+            it.isQueryable && it.shipId == shipId && (!hideEnemies || it.side == ArenaSide.ALLIES)
+        }
+        return rows.isNotEmpty() &&
+            rows.none { it.ship != null } &&
+            rows.none { it.shipCell == ArenaCellState.LOADING }
+    }
+
+    private fun applyShipName(shipId: Long, ship: ShipInfo) {
+        _uiState.update { state ->
+            state.copy(
+                rows = state.rows.map { row ->
+                    if (row.shipId == shipId && row.ship == null) row.copy(ship = ship) else row
+                },
+            )
         }
     }
 
@@ -479,6 +509,10 @@ class ArenaViewModel(
                             ship = stats.ship ?: row.ship,
                             shipStats = stats.stats,
                             shipCell = when {
+                                // The second layer may already have found a
+                                // hidden profile for this account, and that
+                                // hides both cells.
+                                row.playerCell == ArenaCellState.HIDDEN -> ArenaCellState.HIDDEN
                                 stats.isHidden -> ArenaCellState.HIDDEN
                                 stats.stats != null -> ArenaCellState.LOADED
                                 else -> ArenaCellState.NO_STATS
@@ -552,6 +586,38 @@ private class AccountResolver(
         try {
             val result = runCatchingCancellable { lookup(nickname) }
             onResolved(nickname, result)
+            answer.complete(result)
+            return result
+        } finally {
+            // A cancelled lookup must not leave the waiters hanging.
+            if (!answer.isCompleted) answer.cancel()
+        }
+    }
+}
+
+/**
+ * Runs one lookup per key and battle and shares its answer with every caller:
+ * a request that is still in flight is awaited instead of repeated, and a
+ * finished one (success or failure) is returned as is.
+ *
+ * Cancelling the owner cancels the shared answer, so no waiter can be left
+ * hanging once the battle is gone.
+ */
+private class SingleFlight<K : Any, V>(private val load: suspend (K) -> V) {
+    private val mutex = Mutex()
+    private val answers = mutableMapOf<K, CompletableDeferred<Result<V>>>()
+
+    suspend fun run(key: K): Result<V> {
+        var owned = false
+        val answer = mutex.withLock {
+            answers.getOrPut(key) {
+                owned = true
+                CompletableDeferred()
+            }
+        }
+        if (!owned) return answer.await()
+        try {
+            val result = runCatchingCancellable { load(key) }
             answer.complete(result)
             return result
         } finally {

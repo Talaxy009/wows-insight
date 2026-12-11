@@ -146,21 +146,23 @@ mDNS 可能广播非私网地址，连上来会 403。
 3. 区服：快照 `realm` → 用户手选（随配对信息保存）。没有别的兜底：文件里没有账号 ID，无法反查区服。
    桥后来报告了 `realm` 就以桥为准并重新取数；用户手选立即生效。没有区服时名单照常显示、不发
    请求，并提示选择服务器。工具栏的「切换服务器」在桥没有报告 `realm` 时一直可见。
-4. 第一层（并发上限 6），每个 `(昵称, shipId)` 一个任务：
+4. 每行一条流水线（第一层并发上限 10），每个 `(昵称, shipId)` 一个任务：
    a. 按昵称找账号：`POST public/wows/account/search/{server}/user`，body `{ userName, one: true, limit: 5 }`
       （所有区服都用精确匹配）；取 `userName` 与昵称忽略大小写相等的一条，否则取第一条。空结果、
       HTTP / 信封 404 / 405、精确搜索的 `code 540`（上游 HTTP 400）= 查无此人：该行两个格子都显示
-      「无战绩」，不发后续请求。
+      「无战绩」，不再发战绩请求（舰名仍可由百科回退补上）。
       昵称长度必须在 2–50 之间，否则不查。每个昵称在一局内只搜一次（内存去重），查到后行才可点击。
    b. `GET public/wows/account/ship/info?server&accountId&shipId`，逐行补
    昵称、公会、舰名 / 等级 / 舰种、本舰评分 / 胜率 / 场次。
    - **信封 `code 541`（「账号…隐藏了战绩!」，已核实）= 账号隐藏战绩**：两个格子都显示「隐藏战绩」，
      第二层跳过该账号（`info2` 同样回 541）。
    - 信封 `code 404`（或 HTTP 404）= 玩家没打过这条船：按「无战绩」显示，舰名回退到
-     `GET public/wows/encyclopedia/ship/info?shipId=`（按 `shipId` 内存去重，第一层全部返回后、
-     第二层之前补），昵称用文件里的 `name`。
+     `GET public/wows/encyclopedia/ship/info?shipId=`（按 `shipId` 内存去重；等这个 `shipId` 的所有
+     行都出了结果、且没有一行给出舰名时才发。它只排在**本行**的第二层之前，不挡其他行），
+     昵称用文件里的 `name`。
    - `typeInfo` 缺当前类型，或该类型 `battle == false`（字段可选，缺失按未知处理）：同样「无战绩」。
-5. 第一层全部返回后，第二层（并发上限 3，只针对第一层找到的账号）：`GET public/wows/account/user/info2?server&accountId`，
+5. 第二层（并发上限 8，只针对第一层找到的账号）：**这一行自己的第一层返回后立刻发**，不等整个名单：
+   `GET public/wows/account/user/info2?server&accountId`，
    补玩家整体评分（`battleTypeInfo[mode].prInfo.value`）与整体胜率 / 场次；行内至少显示整体评分徽章。
 6. 评分取 `prInfo.value`，`prInfo.code == 0` 显示 `—`；分档与配色用本地 `RatingTier`。
    舰名遵守根 [AGENTS.md](../../../AGENTS.md#多语言) 的舰名规则（服务器取解析出的区服）。
@@ -172,6 +174,11 @@ mDNS 可能广播非私网地址，连上来会 403。
 请求口径沿用现有约定：`Yuyuko-Client-Type: APP;WoWsInsight;1.0`、信封 `code == 200`、字段全可空、
 账号 / 战舰 ID 64 位。不做磁盘缓存；对局内的内存去重是允许的（昵称 → 账号按忽略大小写的昵称、第一层按
 `(昵称, shipId)`、第二层按 `accountId`、百科按 `shipId`）。
+
+**每行串行、行间并行**：一行的顺序固定为「搜昵称 → 本船 → 玩家整体」，两层因此会同时跑在不同行上，
+峰值请求数约为两层并发上限之和。同一账号内**不要**把 player 提到 ship 前面：冷账号的第一次请求会让
+服务端回源 Wargaming（实测约 6 秒），串行顺序能让第二次请求命中缓存；对同一个冷账号瞬时打十几个并发
+曾观察到信封里透出上游的 `407 REQUEST_LIMIT_EXCEEDED`，所以同一账号的请求保持串行、总并发也别再往上加。
 
 ### 行内状态与无障碍
 
